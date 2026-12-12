@@ -2,45 +2,57 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Clock3, Loader2, ShieldCheck, XCircle } from "lucide-react";
 import { Header } from "@/components/site/Header";
 import { AdminSupportInbox } from "@/components/admin/AdminSupportInbox";
 import { InvestmentEngineConfiguration } from "@/components/admin/InvestmentEngineConfiguration";
+import {
+  WorkspaceAdministration,
+  WorkspaceCustomerAdministration,
+} from "@/components/admin/WorkspaceAdministration";
 import { featureFlags } from "@/lib/feature-flags";
 import { useAuth } from "@/hooks/useAuth";
+import { tenantQueryKey } from "@/integrations/supabase/workspace";
 import {
-  deleteAdminUser,
+  getAdminAccess,
   getAdminState,
-  listAdminUsers,
   updateAdminSettings,
   updateAdminTransaction,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({ component: AdminPage });
-type Tab = "overview" | "transactions" | "users" | "settings" | "support" | "investment-engine";
+type Tab =
+  | "overview"
+  | "transactions"
+  | "customers"
+  | "workspaces"
+  | "settings"
+  | "support"
+  | "investment-engine";
 const pendingStatuses = ["pending", "pending_confirmation", "verifying"];
 
 function AdminPage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const fetchAdmin = useServerFn(getAdminState);
+  const fetchAccess = useServerFn(getAdminAccess);
   const [tab, setTab] = useState<Tab>("overview");
+  const accessQuery = useQuery({
+    queryKey: tenantQueryKey("admin-access", user?.id),
+    queryFn: () => fetchAccess(),
+    enabled: Boolean(user),
+    staleTime: 0,
+    refetchOnMount: "always",
+    retry: false,
+  });
   const query = useQuery({
-    queryKey: ["admin-state", user?.id],
+    queryKey: tenantQueryKey("admin-state", user?.id),
     queryFn: () => fetchAdmin(),
     enabled: !!user,
     staleTime: 0,
     refetchOnMount: "always",
     retry: false,
-  });
-  const fetchUsers = useServerFn(listAdminUsers);
-  const usersQuery = useQuery({
-    queryKey: ["admin-users", user?.id],
-    queryFn: () => fetchUsers(),
-    enabled: !!user && tab === "users",
-    staleTime: 0,
-    refetchOnMount: "always",
   });
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/login" });
@@ -85,7 +97,8 @@ function AdminPage() {
   const tabs: { id: Tab; label: string }[] = [
     { id: "overview", label: "Overview" },
     { id: "transactions", label: "Transactions" },
-    { id: "users", label: "Users" },
+    { id: "customers", label: "Customers" },
+    ...(accessQuery.data?.isSuperAdmin ? [{ id: "workspaces" as const, label: "Workspaces" }] : []),
     { id: "settings", label: "Settings" },
     { id: "investment-engine", label: "Investment Engine" },
     ...(featureFlags.inAppSupport ? [{ id: "support" as const, label: "Support" }] : []),
@@ -129,7 +142,8 @@ function AdminPage() {
         {tab === "transactions" && (
           <Transactions transactions={state?.transactions ?? []} profiles={state?.profiles ?? []} />
         )}
-        {tab === "users" && <Users users={usersQuery.data?.users ?? []} query={usersQuery} />}
+        {tab === "customers" && <WorkspaceCustomerAdministration />}
+        {tab === "workspaces" && accessQuery.data?.isSuperAdmin && <WorkspaceAdministration />}
         {tab === "settings" && <Settings settings={state?.settings} />}
         {tab === "investment-engine" && <InvestmentEngineConfiguration />}
         {tab === "support" && featureFlags.inAppSupport && <AdminSupportInbox />}
@@ -276,57 +290,6 @@ function ActionButton({ label, onClick, danger, disabled }: any) {
     >
       {label}
     </button>
-  );
-}
-function Users({ users, query }: any) {
-  const client = useQueryClient();
-  const remove = useServerFn(deleteAdminUser);
-  const mutation = useMutation({
-    mutationFn: (payload: { userId: string }) => remove({ data: payload }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["admin-users"] }),
-  });
-  return (
-    <section className="panel mt-8 p-6">
-      <h2 className="font-semibold">Users</h2>
-      <p className="mt-1 text-sm text-muted-foreground">All registered platform accounts.</p>
-      <div className="mt-5 divide-y divide-border">
-        {query.isLoading ? (
-          <p className="py-10 text-center text-sm">Loading users…</p>
-        ) : (
-          users.map((p: any) => (
-            <div
-              key={p.id}
-              className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span>
-                <span className="font-medium">
-                  {p.user_metadata?.display_name || p.email || "Unnamed user"}
-                </span>
-                <span className="ml-2 text-xs text-muted-foreground">{p.email}</span>
-              </span>
-              <button
-                type="button"
-                disabled={mutation.isPending}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      `Delete ${p.email || "this user"}? This permanently removes the account.`,
-                    )
-                  )
-                    mutation.mutate({ userId: p.id });
-                }}
-                className="self-start rounded border border-bear/40 px-2.5 py-1.5 text-xs font-semibold text-bear hover:bg-bear/10 disabled:opacity-50 sm:self-auto"
-              >
-                Delete
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-      {query.error && <p className="py-4 text-sm text-bear">{query.error.message}</p>}
-      {mutation.error && <p className="py-4 text-sm text-bear">{mutation.error.message}</p>}
-      {!query.isLoading && users.length === 0 && <Empty text="No users found." />}
-    </section>
   );
 }
 function Settings({ settings }: any) {

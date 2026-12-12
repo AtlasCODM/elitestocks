@@ -1,4 +1,15 @@
 -- LOCAL TEST FIXTURE ONLY. Never run this against Supabase.
+-- These tables model the six pre-existing live relations whose absence from the
+-- repository-only fixture caused the historical workspace-scope migration to
+-- stop before Phase 1 could be tested. Only their existing user_id contract is
+-- needed by that migration; later tests use dedicated disposable financial rows.
+CREATE TABLE public.deposit_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL);
+CREATE TABLE public.maintenance_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL);
+CREATE TABLE public.mining_rewards (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL);
+CREATE TABLE public.spot_orders (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL);
+CREATE TABLE public.user_miners (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL);
+CREATE TABLE public.withdrawal_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL);
+
 ALTER TABLE public.platform_settings
   DROP COLUMN wallet_address,
   DROP COLUMN updated_by,

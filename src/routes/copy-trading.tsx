@@ -5,6 +5,7 @@ import { Ticker } from "@/components/site/Ticker";
 import { SparkLine } from "@/components/charts/CandleChart";
 import { generateLine } from "@/lib/market-data";
 import { useFinancialConfiguration } from "@/hooks/useFinancialConfiguration";
+import { tenantQueryKey } from "@/integrations/supabase/workspace";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listTraders, createCopyTrade } from "@/lib/copy.functions";
@@ -68,9 +69,12 @@ function CopyTradingPage() {
   const fetchTraders = useServerFn(listTraders);
   const fetchState = useServerFn(getWalletState);
   const copyFn = useServerFn(createCopyTrade);
-  const traderQuery = useQuery({ queryKey: ["traders"], queryFn: () => fetchTraders() });
+  const traderQuery = useQuery({
+    queryKey: tenantQueryKey("traders", user?.id),
+    queryFn: () => fetchTraders(),
+  });
   const walletQuery = useQuery({
-    queryKey: ["wallet-state"],
+    queryKey: tenantQueryKey("wallet-state", user?.id),
     queryFn: () => fetchState(),
     enabled: !!user,
     refetchInterval: 15000,

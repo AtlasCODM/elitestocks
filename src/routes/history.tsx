@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { useAuth } from "@/hooks/useAuth";
+import { tenantQueryKey } from "@/integrations/supabase/workspace";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getWalletState } from "@/lib/wallet.functions";
@@ -63,7 +64,7 @@ function HistoryPage() {
   const navigate = useNavigate();
   const fetchState = useServerFn(getWalletState);
   const query = useQuery({
-    queryKey: ["wallet-state"],
+    queryKey: tenantQueryKey("wallet-state", user?.id),
     queryFn: () => fetchState(),
     enabled: !!user,
     refetchInterval: 15000,

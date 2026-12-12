@@ -25,6 +25,7 @@ export type Database = {
           status: Database["public"]["Enums"]["investment_status"];
           trader_id: string;
           user_id: string;
+          workspace_id: string;
         };
         Insert: {
           amount: number;
@@ -42,6 +43,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["investment_status"];
           trader_id: string;
           user_id: string;
+          workspace_id: string;
         };
         Update: {
           amount?: number;
@@ -59,6 +61,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["investment_status"];
           trader_id?: string;
           user_id?: string;
+          workspace_id?: string;
         };
         Relationships: [
           {
@@ -87,6 +90,7 @@ export type Database = {
           profit_pct: number;
           status: Database["public"]["Enums"]["investment_status"];
           user_id: string;
+          workspace_id: string;
         };
         Insert: {
           amount: number;
@@ -104,6 +108,7 @@ export type Database = {
           profit_pct: number;
           status?: Database["public"]["Enums"]["investment_status"];
           user_id: string;
+          workspace_id: string;
         };
         Update: {
           amount?: number;
@@ -121,6 +126,7 @@ export type Database = {
           profit_pct?: number;
           status?: Database["public"]["Enums"]["investment_status"];
           user_id?: string;
+          workspace_id?: string;
         };
         Relationships: [];
       };
@@ -155,6 +161,7 @@ export type Database = {
           old_config: Json;
           new_config: Json;
           created_at: string;
+          workspace_id: string;
         };
         Insert: {
           id?: string;
@@ -162,6 +169,7 @@ export type Database = {
           old_config: Json;
           new_config: Json;
           created_at?: string;
+          workspace_id: string;
         };
         Update: {
           id?: string;
@@ -169,6 +177,7 @@ export type Database = {
           old_config?: Json;
           new_config?: Json;
           created_at?: string;
+          workspace_id?: string;
         };
         Relationships: [];
       };
@@ -182,6 +191,7 @@ export type Database = {
           evidence_ref: string;
           contract_ref: string;
           created_at: string;
+          workspace_id: string;
         };
         Insert: {
           id?: string;
@@ -192,6 +202,7 @@ export type Database = {
           evidence_ref: string;
           contract_ref: string;
           created_at?: string;
+          workspace_id: string;
         };
         Update: {
           id?: string;
@@ -202,6 +213,7 @@ export type Database = {
           evidence_ref?: string;
           contract_ref?: string;
           created_at?: string;
+          workspace_id?: string;
         };
         Relationships: [];
       };
@@ -268,6 +280,86 @@ export type Database = {
         };
         Relationships: [];
       };
+      support_conversations: {
+        Row: {
+          id: string;
+          user_id: string;
+          workspace_id: string;
+          status: "active" | "resolved";
+          created_at: string;
+          updated_at: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          workspace_id: string;
+          status?: "active" | "resolved";
+          created_at?: string;
+          updated_at?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          workspace_id?: string;
+          status?: "active" | "resolved";
+          created_at?: string;
+          updated_at?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+        };
+        Relationships: [];
+      };
+      support_messages: {
+        Row: {
+          id: string;
+          conversation_id: string;
+          workspace_id: string;
+          sender_id: string;
+          sender_role: "user" | "support";
+          content: string;
+          attachment_url: string | null;
+          attachment_type: string | null;
+          created_at: string;
+          read_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          conversation_id: string;
+          workspace_id: string;
+          sender_id: string;
+          sender_role: "user" | "support";
+          content?: string;
+          attachment_url?: string | null;
+          attachment_type?: string | null;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          conversation_id?: string;
+          workspace_id?: string;
+          sender_id?: string;
+          sender_role?: "user" | "support";
+          content?: string;
+          attachment_url?: string | null;
+          attachment_type?: string | null;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_conversation_workspace_fkey";
+            columns: ["conversation_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "support_conversations";
+            referencedColumns: ["id", "workspace_id"];
+          },
+        ];
+      };
       traders: {
         Row: {
           aum: string | null;
@@ -282,6 +374,7 @@ export type Database = {
           risk_level: string;
           roi: number;
           win_rate: number;
+          workspace_id: string;
         };
         Insert: {
           aum?: string | null;
@@ -296,6 +389,7 @@ export type Database = {
           risk_level: string;
           roi: number;
           win_rate: number;
+          workspace_id: string;
         };
         Update: {
           aum?: string | null;
@@ -310,6 +404,7 @@ export type Database = {
           risk_level?: string;
           roi?: number;
           win_rate?: number;
+          workspace_id?: string;
         };
         Relationships: [];
       };
@@ -326,6 +421,7 @@ export type Database = {
           type: Database["public"]["Enums"]["tx_type"];
           updated_at: string;
           user_id: string;
+          workspace_id: string;
         };
         Insert: {
           address?: string | null;
@@ -339,6 +435,7 @@ export type Database = {
           type: Database["public"]["Enums"]["tx_type"];
           updated_at?: string;
           user_id: string;
+          workspace_id: string;
         };
         Update: {
           address?: string | null;
@@ -352,6 +449,7 @@ export type Database = {
           type?: Database["public"]["Enums"]["tx_type"];
           updated_at?: string;
           user_id?: string;
+          workspace_id?: string;
         };
         Relationships: [];
       };
@@ -362,6 +460,7 @@ export type Database = {
           locked: number;
           updated_at: string;
           user_id: string;
+          workspace_id: string;
         };
         Insert: {
           asset: Database["public"]["Enums"]["asset_type"];
@@ -369,6 +468,7 @@ export type Database = {
           locked?: number;
           updated_at?: string;
           user_id: string;
+          workspace_id: string;
         };
         Update: {
           asset?: Database["public"]["Enums"]["asset_type"];
@@ -376,6 +476,7 @@ export type Database = {
           locked?: number;
           updated_at?: string;
           user_id?: string;
+          workspace_id?: string;
         };
         Relationships: [];
       };
@@ -384,6 +485,154 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      is_super_admin: { Args: { p_actor_id?: string }; Returns: boolean };
+      workspace_is_admin: {
+        Args: { p_workspace_id: string; p_actor_id?: string };
+        Returns: boolean;
+      };
+      workspace_has_access: {
+        Args: { p_workspace_id: string; p_actor_id?: string };
+        Returns: boolean;
+      };
+      list_my_workspaces: { Args: Record<PropertyKey, never>; Returns: Json[] };
+      list_workspaces: { Args: Record<PropertyKey, never>; Returns: Json[] };
+      create_workspace: { Args: { p_slug: string; p_name: string }; Returns: Json };
+      get_workspace_registration_link: {
+        Args: { p_workspace_id: string };
+        Returns: Json;
+      };
+      create_workspace_registration_link: {
+        Args: { p_workspace_id: string; p_expires_at?: string | null };
+        Returns: Json;
+      };
+      resolve_workspace_registration_link: {
+        Args: { p_token: string };
+        Returns: Json;
+      };
+      claim_workspace_registration: { Args: { p_token: string }; Returns: Json };
+      appoint_workspace_admin: {
+        Args: { p_workspace_id: string; p_user_id: string };
+        Returns: Json;
+      };
+      revoke_workspace_admin: {
+        Args: { p_workspace_id: string; p_user_id: string };
+        Returns: boolean;
+      };
+      appoint_workspace_admin_by_email: {
+        Args: { p_workspace_id: string; p_email: string };
+        Returns: Json;
+      };
+      revoke_workspace_admin_by_email: {
+        Args: { p_workspace_id: string; p_email: string };
+        Returns: boolean;
+      };
+      list_workspace_customers: { Args: { p_workspace_id: string }; Returns: Json[] };
+      add_workspace_customer: {
+        Args: { p_workspace_id: string; p_user_id: string };
+        Returns: Json;
+      };
+      add_workspace_customer_by_email: {
+        Args: { p_workspace_id: string; p_email: string };
+        Returns: Json;
+      };
+      remove_workspace_customer: {
+        Args: { p_workspace_id: string; p_user_id: string };
+        Returns: boolean;
+      };
+      get_workspace_financial_settings: {
+        Args: { p_workspace_id: string };
+        Returns: Json;
+      };
+      get_workspace_financial_configuration: {
+        Args: { p_workspace_id: string };
+        Returns: Json;
+      };
+      update_workspace_financial_configuration: {
+        Args: { p_workspace_id: string; p_expected_version: number; p_config: Json };
+        Returns: Json;
+      };
+      update_workspace_financial_settings: {
+        Args: {
+          p_workspace_id: string;
+          p_bitcoin_wallet_address: string;
+          p_ethereum_wallet_address: string;
+          p_solana_wallet_address: string;
+          p_usdt_wallet_address: string;
+          p_min_withdrawal: number | string;
+          p_max_withdrawal: number | string;
+        };
+        Returns: Json;
+      };
+      get_workspace_deposit_address: {
+        Args: { p_workspace_id: string; p_asset: Database["public"]["Enums"]["asset_type"] };
+        Returns: string;
+      };
+      workspace_engine_create_investment: {
+        Args: { p_workspace_id: string; p_tier: string; p_amount: number | string };
+        Returns: Json;
+      };
+      workspace_engine_create_copy_trade: {
+        Args: { p_workspace_id: string; p_trader_id: string; p_amount: number | string };
+        Returns: Json;
+      };
+      workspace_engine_confirm_deposit: {
+        Args: {
+          p_workspace_id: string;
+          p_asset: Database["public"]["Enums"]["asset_type"];
+          p_amount: number | string;
+        };
+        Returns: Json;
+      };
+      workspace_engine_create_withdrawal: {
+        Args: {
+          p_workspace_id: string;
+          p_asset: Database["public"]["Enums"]["asset_type"];
+          p_amount: number | string;
+          p_address: string;
+        };
+        Returns: Json;
+      };
+      workspace_engine_cancel_position: {
+        Args: { p_workspace_id: string; p_position_id: string; p_kind: string };
+        Returns: Json;
+      };
+      workspace_engine_record_performance: {
+        Args: {
+          p_workspace_id: string;
+          p_kind: string;
+          p_position_id: string;
+          p_profit: number | string;
+          p_evidence_ref: string;
+          p_contract_ref: string;
+        };
+        Returns: Json;
+      };
+      workspace_admin_update_transaction: {
+        Args: { p_workspace_id: string; p_transaction_id: string; p_action: string };
+        Returns: Json;
+      };
+      support_get_or_create_conversation: {
+        Args: { p_workspace_id: string };
+        Returns: Json;
+      };
+      support_send_message: {
+        Args: {
+          p_workspace_id: string;
+          p_conversation_id: string;
+          p_content?: string;
+          p_attachment_url?: string | null;
+          p_attachment_type?: string | null;
+        };
+        Returns: Json;
+      };
+      support_mark_read: {
+        Args: { p_workspace_id: string; p_conversation_id: string };
+        Returns: number;
+      };
+      support_resolve_conversation: {
+        Args: { p_workspace_id: string; p_conversation_id: string };
+        Returns: Json;
+      };
       engine_update_configuration: {
         Args: { p_actor_id: string; p_expected_version: number; p_config: Json };
         Returns: Json;

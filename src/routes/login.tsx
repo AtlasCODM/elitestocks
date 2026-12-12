@@ -4,6 +4,7 @@ import { ensureSupabaseClient } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Logo } from "@/components/site/Logo";
+import { setActiveWorkspaceId } from "@/integrations/supabase/workspace";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -25,6 +26,18 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const workspaceId = new URLSearchParams(window.location.search).get("workspace");
+    if (!workspaceId) return;
+    try {
+      // This only selects a context. Every protected request still verifies the
+      // authenticated user's membership server-side before returning data.
+      setActiveWorkspaceId(workspaceId);
+    } catch {
+      toast.error("The invited workspace context is invalid.");
+    }
+  }, []);
 
   useEffect(() => {
     if (user) navigate({ to: "/wallet" });

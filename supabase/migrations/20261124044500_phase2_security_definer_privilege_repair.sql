@@ -39,9 +39,11 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
       AND p.prosecdef
-      AND (
-        has_function_privilege('PUBLIC', p.oid, 'EXECUTE')
-        OR has_function_privilege('anon', p.oid, 'EXECUTE')
+      AND EXISTS (
+        SELECT 1
+        FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) AS privilege
+        WHERE privilege.privilege_type = 'EXECUTE'
+          AND privilege.grantee IN (0, 'anon'::regrole::oid)
       )
   ) THEN
     RAISE EXCEPTION 'PUBLIC or anon EXECUTE remains on a SECURITY DEFINER function';

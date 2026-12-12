@@ -64,7 +64,7 @@ export function isPublicRuntimeConfigurationBootstrapInProgress() {
 
 /**
  * Fetch deployment settings once per browser session. Committed public settings
- * and legacy Vite values are used only when the runtime endpoint is unavailable.
+ * are used only when the runtime endpoint is unavailable.
  * A reachable runtime's unconfigured response is authoritative, avoiding mixed projects.
  */
 export function loadPublicRuntimeConfiguration() {

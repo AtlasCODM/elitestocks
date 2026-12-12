@@ -4,6 +4,7 @@ import { Footer } from "@/components/site/Footer";
 import { Ticker } from "@/components/site/Ticker";
 import { ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { tenantQueryKey } from "@/integrations/supabase/workspace";
 import { useFinancialConfiguration } from "@/hooks/useFinancialConfiguration";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -65,7 +66,7 @@ function StrategiesPage() {
   const invest = useServerFn(createInvestment);
   const fetchState = useServerFn(getWalletState);
   const walletQuery = useQuery({
-    queryKey: ["wallet-state"],
+    queryKey: tenantQueryKey("wallet-state", user?.id),
     queryFn: () => fetchState(),
     enabled: !!user,
     refetchInterval: 15000,

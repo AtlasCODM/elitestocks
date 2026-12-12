@@ -12,6 +12,9 @@ CREATE TABLE auth.users (
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
+CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT nullif(current_setting('request.jwt.claim.role', true), '')
+$$;
 CREATE TABLE public.user_roles (
   user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
   role text NOT NULL,

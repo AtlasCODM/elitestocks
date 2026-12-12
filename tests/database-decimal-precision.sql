@@ -1,17 +1,46 @@
-CREATE FUNCTION pg_temp.assert(ok boolean, message text) RETURNS void LANGUAGE plpgsql AS $$
-BEGIN IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'ASSERTION FAILED: %',message; END IF;
-RAISE NOTICE 'PASS: %',message; END $$;
-DO $$ DECLARE c jsonb; result jsonb; v_user_id uuid := '00000000-0000-0000-0000-000000000006';
+CREATE FUNCTION pg_temp.assert(ok boolean, message text)
+RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
- SELECT config INTO c FROM investment_engine_config WHERE id=true;
- c:=jsonb_set(c,'{maxInvestment}','10000000000');
- c:=engine_update_configuration('00000000-0000-0000-0000-000000000001',(c->>'version')::int,c);
- INSERT INTO auth.users(id,email) VALUES(v_user_id,'precision@test.invalid');
- UPDATE wallets w SET balance=10000000000 WHERE w.user_id=v_user_id AND asset='USDT';
- result:=engine_create_investment(v_user_id,'Starter 3D','9999999999.1234567890'::numeric);
- PERFORM pg_temp.assert((SELECT amount=9999999999.1234567890::numeric FROM investments WHERE id=(result->>'id')::uuid),'ten-decimal large principal recorded exactly');
- PERFORM pg_temp.assert((SELECT balance=10000000000::numeric-9999999999.1234567890::numeric FROM wallets w WHERE w.user_id=v_user_id AND asset='USDT'),'ten-decimal large principal debited exactly');
- PERFORM pg_temp.assert((SELECT amount=9999999999.1234567890::numeric FROM transactions WHERE reference_id=(result->>'id')::uuid),'ten-decimal large ledger entry recorded exactly');
- PERFORM engine_cancel_position(v_user_id,(result->>'id')::uuid,'investment');
- PERFORM pg_temp.assert((SELECT balance=10000000000::numeric FROM wallets w WHERE w.user_id=v_user_id AND asset='USDT'),'exact principal fully refunded without rounding');
-END $$;
+  IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'ASSERTION FAILED: %',message; END IF;
+  RAISE NOTICE 'PASS: %',message;
+END
+$$;
+
+DO $$
+DECLARE
+  v_workspace uuid := '00000000-0000-0000-0000-000000000001';
+  v_admin uuid := '00000000-0000-0000-0000-000000000001';
+  v_user_id uuid := '00000000-0000-0000-0000-000000000006';
+  v_config jsonb;
+  v_version integer;
+  v_result jsonb;
+  v_position uuid;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub',v_admin::text,true);
+  SELECT config,version INTO v_config,v_version
+  FROM public.workspace_investment_engine_config WHERE workspace_id=v_workspace;
+  v_config:=jsonb_set(v_config,'{maxInvestment}','10000000000');
+  v_config:=public.update_workspace_financial_configuration(v_workspace,v_version,v_config);
+
+  INSERT INTO auth.users(id,email) VALUES(v_user_id,'precision@test.invalid');
+  UPDATE public.wallets SET balance=10000000000
+  WHERE workspace_id=v_workspace AND user_id=v_user_id AND asset='USDT';
+  PERFORM set_config('request.jwt.claim.sub',v_user_id::text,true);
+  v_result:=public.workspace_engine_create_investment(v_workspace,'Starter 3D',
+    '9999999999.1234567890'::numeric);
+  v_position:=(v_result->>'id')::uuid;
+  PERFORM pg_temp.assert((SELECT amount=9999999999.1234567890::numeric
+    FROM public.investments WHERE id=v_position AND workspace_id=v_workspace),
+    'ten-decimal large principal recorded exactly');
+  PERFORM pg_temp.assert((SELECT balance=10000000000::numeric-9999999999.1234567890::numeric
+    FROM public.wallets WHERE workspace_id=v_workspace AND user_id=v_user_id AND asset='USDT'),
+    'ten-decimal large principal debited exactly');
+  PERFORM pg_temp.assert((SELECT amount=9999999999.1234567890::numeric
+    FROM public.transactions WHERE workspace_id=v_workspace AND reference_id=v_position),
+    'ten-decimal large ledger entry recorded exactly');
+  PERFORM public.workspace_engine_cancel_position(v_workspace,v_position,'investment');
+  PERFORM pg_temp.assert((SELECT balance=10000000000::numeric
+    FROM public.wallets WHERE workspace_id=v_workspace AND user_id=v_user_id AND asset='USDT'),
+    'exact principal fully refunded without rounding');
+END
+$$;

@@ -6,6 +6,7 @@ import { ASSETS } from "@/lib/market-data";
 import { useFinancialConfiguration } from "@/hooks/useFinancialConfiguration";
 import type { FinancialConfiguration } from "@/lib/financial-config";
 import { useAuth } from "@/hooks/useAuth";
+import { tenantQueryKey } from "@/integrations/supabase/workspace";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getWalletState } from "@/lib/wallet.functions";
@@ -18,6 +19,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Copy, CheckCircle2, Clock, Loader2 } 
 import { toast } from "sonner";
 
 type Asset = "BTC" | "ETH" | "SOL" | "USDT";
+const REQUIRED_ASSETS: Asset[] = ["BTC", "ETH", "SOL", "USDT"];
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({
@@ -45,7 +47,7 @@ function WalletPage() {
   const configQuery = useFinancialConfiguration();
   const config = configQuery.data?.config;
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["wallet-state"],
+    queryKey: tenantQueryKey("wallet-state", user?.id),
     queryFn: () => fetchState(),
     enabled: !!user,
     refetchInterval: 15000,
@@ -54,14 +56,19 @@ function WalletPage() {
   if (loading || !user) return <div className="min-h-screen bg-background" />;
 
   const balances: Record<Asset, number> = { BTC: 0, ETH: 0, SOL: 0, USDT: 0 };
-  for (const w of data?.wallets ?? []) balances[w.asset as Asset] = Number(w.balance);
+  const availableAssets = new Set<Asset>();
+  for (const w of data?.wallets ?? []) {
+    balances[w.asset as Asset] = Number(w.balance);
+    availableAssets.add(w.asset as Asset);
+  }
+  const hasCompleteWallet = !!data && REQUIRED_ASSETS.every((asset) => availableAssets.has(asset));
 
   const totalUsd =
     balances.BTC * (ASSETS.find((a) => a.symbol === "BTC")?.price ?? 0) +
     balances.ETH * (ASSETS.find((a) => a.symbol === "ETH")?.price ?? 0) +
     balances.SOL * (ASSETS.find((a) => a.symbol === "SOL")?.price ?? 0) +
     balances.USDT;
-  const portfolioUnavailable = isError || !data;
+  const portfolioUnavailable = isError || !data || !hasCompleteWallet;
 
   return (
     <div className="min-h-screen bg-background">
@@ -106,7 +113,7 @@ function WalletPage() {
           <div className="mt-12 flex items-center justify-center text-sm text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading wallet…
           </div>
-        ) : isError || !data || configQuery.isError || !config ? (
+        ) : portfolioUnavailable || configQuery.isError || !config ? (
           <div className="mt-12 rounded-lg border border-amber-500/30 bg-amber-500/5 p-6 text-sm text-muted-foreground">
             Wallet or financial configuration is temporarily unavailable. Balances and financial
             actions are not replaced with zero values.{" "}
@@ -189,7 +196,7 @@ function Deposit({ config }: { config: FinancialConfiguration }) {
   const [asset, setAsset] = useState<Asset>("USDT");
   const [amount, setAmount] = useState("");
   const addressQuery = useQuery({
-    queryKey: ["deposit-address", asset],
+    queryKey: [...tenantQueryKey("deposit-address"), asset],
     queryFn: () => fetchAddress({ data: { asset } }),
     staleTime: 0,
     refetchOnMount: "always",
@@ -199,7 +206,7 @@ function Deposit({ config }: { config: FinancialConfiguration }) {
   const m = useMutation({
     mutationFn: (v: { asset: Asset; amount: string }) => deposit({ data: v }),
     onSuccess: () => {
-      toast.success("Deposit submitted — funds will be credited in ~5 minutes");
+      toast.success("Deposit submitted for administrator review");
       setAmount("");
       qc.invalidateQueries({ queryKey: ["wallet-state"] });
     },
@@ -318,8 +325,8 @@ function Deposit({ config }: { config: FinancialConfiguration }) {
             <span className="text-gold">Confirm Deposit</span>.
           </li>
           <li>
-            <span className="text-foreground font-semibold">3.</span> Your balance is credited
-            automatically within ~5 minutes.
+            <span className="text-foreground font-semibold">3.</span> Your balance updates after an
+            administrator reviews the deposit.
           </li>
         </ol>
         <div className="mt-6 rounded-md border border-border bg-surface p-4 text-xs text-muted-foreground">

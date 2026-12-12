@@ -25,6 +25,9 @@ for migration in "$ROOT"/supabase/migrations/*.sql; do
       psql -X -v ON_ERROR_STOP=1 -f "$ROOT/tests/live-schema-fixture.sql" >> "$WORK/migrations.log"
     fi
   fi
+  if [[ "$migration" == *20261209090000* ]]; then
+    psql -X -v ON_ERROR_STOP=1 -f "$ROOT/supabase/diagnostics/workspace-migration-preflight.sql" > "$WORK/preflight.log"
+  fi
   printf 'Applying %s\n' "$(basename "$migration")"
   psql -X -v ON_ERROR_STOP=1 -f "$migration" >> "$WORK/migrations.log" 2>&1 || { cat "$WORK/migrations.log"; exit 1; }
 done
@@ -36,4 +39,5 @@ psql -X -v ON_ERROR_STOP=1 -f "$ROOT/tests/database-edge-cases.sql"
 psql -X -v ON_ERROR_STOP=1 -f "$ROOT/tests/database-decimal-precision.sql"
 # Additional multi-session contention checks, if present.
 if test -f "$ROOT/tests/database-concurrency.py"; then python3 "$ROOT/tests/database-concurrency.py"; fi
+psql -X -v ON_ERROR_STOP=1 -f "$ROOT/supabase/diagnostics/workspace-post-migration-verification.sql" > "$WORK/postflight.log"
 printf '\nIsolated database regression suite passed. No live database was accessed.\n'

@@ -6,6 +6,12 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getAdminAccess } from "@/lib/admin.functions";
+import { listMyWorkspaces } from "@/lib/admin.functions";
+import {
+  getActiveWorkspaceId,
+  PRIMARY_WORKSPACE_ID,
+  setActiveWorkspaceId,
+} from "@/integrations/supabase/workspace";
 import { toast } from "sonner";
 
 const NAV = [
@@ -23,6 +29,8 @@ export function Header() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const checkAdmin = useServerFn(getAdminAccess);
+  const fetchWorkspaces = useServerFn(listMyWorkspaces);
+  const [selectedWorkspace, setSelectedWorkspace] = useState(PRIMARY_WORKSPACE_ID);
   const { data: adminAccess } = useQuery({
     queryKey: ["admin-access", user?.id],
     queryFn: () => checkAdmin(),
@@ -30,6 +38,14 @@ export function Header() {
     staleTime: 0,
     refetchOnMount: "always",
   });
+  const { data: workspaceData } = useQuery({
+    queryKey: ["my-workspaces", user?.id],
+    queryFn: () => fetchWorkspaces(),
+    enabled: Boolean(user),
+    staleTime: 60_000,
+  });
+
+  useEffect(() => setSelectedWorkspace(getActiveWorkspaceId()), []);
 
   useEffect(() => {
     if (open) document.body.style.overflow = "hidden";
@@ -83,6 +99,31 @@ export function Header() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+            {(workspaceData?.workspaces?.length ?? 0) > 1 && (
+              <select
+                aria-label="Active workspace"
+                value={selectedWorkspace}
+                onChange={(event) => {
+                  const workspaceId = event.target.value;
+                  try {
+                    setActiveWorkspaceId(workspaceId);
+                    setSelectedWorkspace(workspaceId);
+                    window.location.reload();
+                  } catch (error) {
+                    toast.error(
+                      error instanceof Error ? error.message : "Unable to change workspace.",
+                    );
+                  }
+                }}
+                className="max-w-36 rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-foreground"
+              >
+                {workspaceData?.workspaces.map((workspace) => (
+                  <option key={workspace.workspace_id} value={workspace.workspace_id}>
+                    {workspace.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <button className="hidden rounded-md border border-border bg-surface p-2 text-muted-foreground hover:text-foreground md:inline-flex">
               <Bell className="h-4 w-4" />
             </button>
