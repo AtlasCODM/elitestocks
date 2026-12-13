@@ -8,12 +8,25 @@ SET LOCAL statement_timeout='5min';
 DO $preflight$
 BEGIN
   IF to_regclass('public.support_conversations') IS NULL OR to_regclass('public.support_messages') IS NULL
-     OR to_regclass('storage.objects') IS NULL THEN
-    RAISE EXCEPTION 'Support tables or storage objects are missing; apply the existing support foundation first';
+     OR to_regclass('storage.objects') IS NULL OR to_regclass('storage.buckets') IS NULL THEN
+    RAISE EXCEPTION 'Support tables or Supabase Storage tables are missing; apply the existing support foundation first';
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM pg_class WHERE oid='storage.objects'::regclass AND relrowsecurity) THEN
+    RAISE EXCEPTION 'Supabase Storage RLS is disabled; enable it through an authorized Storage owner mechanism';
+  END IF;
+  IF to_regprocedure('public.workspace_has_access(uuid,uuid)') IS NULL
+     OR to_regprocedure('public.workspace_is_admin(uuid,uuid)') IS NULL
+     OR to_regprocedure('public.current_workspace_id()') IS NULL
+     OR to_regprocedure('storage.foldername(text)') IS NULL THEN
+    RAISE EXCEPTION 'Required workspace authorization or Supabase Storage helper is missing; apply migrations 1-4 first';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='support_conversations' AND column_name='workspace_id')
      OR NOT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='support_messages' AND column_name='workspace_id') THEN
     RAISE EXCEPTION 'Support workspace_id columns are missing; apply the Phase 1 workspace foundation first';
+  END IF;
+  IF EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname IN ('support_conversations','support_messages') AND c.relforcerowsecurity) THEN
+    RAISE EXCEPTION 'Support tables force RLS; inspect SECURITY DEFINER function ownership before continuing';
   END IF;
   IF EXISTS (
     SELECT 1 FROM pg_policies
@@ -31,6 +44,13 @@ BEGIN
   END IF;
 END;
 $preflight$;
+
+-- Supabase Storage access belongs to storage.objects policies. Bucket settings
+-- are rows in storage.buckets; no ALTER TABLE is needed for bucket setup.
+INSERT INTO storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+VALUES('support-attachments','support-attachments',false,5242880,ARRAY['image/jpeg','image/png','image/webp'])
+ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,public=false,file_size_limit=EXCLUDED.file_size_limit,
+  allowed_mime_types=EXCLUDED.allowed_mime_types;
 
 -- Existing messages inherit their parent conversation's workspace. The prior
 -- foundation already performs this non-financial repair; repeat only if needed.
@@ -56,7 +76,6 @@ CREATE INDEX IF NOT EXISTS support_messages_workspace_conversation_idx
 
 ALTER TABLE public.support_conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.support_messages ENABLE ROW LEVEL SECURITY;
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "support conversation participant read" ON public.support_conversations;
 DROP POLICY IF EXISTS "workspace support conversation participant read" ON public.support_conversations;
@@ -160,26 +179,42 @@ BEGIN
 END;
 $$;
 
+-- A storage.objects policy cannot read support_messages using the caller's
+-- revoked table privileges. This helper binds the check to auth.uid().
+CREATE OR REPLACE FUNCTION public.support_attachment_admin_read(p_object_name text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,public
+AS $$
+  SELECT auth.uid() IS NOT NULL AND EXISTS(
+    SELECT 1 FROM public.support_messages m
+    WHERE m.attachment_url=p_object_name AND public.workspace_is_admin(m.workspace_id,auth.uid())
+  )
+$$;
+
 REVOKE ALL ON FUNCTION public.support_get_or_create_conversation(uuid),public.support_send_message(uuid,uuid,text,text,text),public.support_mark_read(uuid,uuid),public.support_resolve_conversation(uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.support_get_or_create_conversation(uuid),public.support_send_message(uuid,uuid,text,text,text),public.support_mark_read(uuid,uuid),public.support_resolve_conversation(uuid,uuid) TO authenticated,service_role;
+REVOKE ALL ON FUNCTION public.support_attachment_admin_read(text) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.support_attachment_admin_read(text) TO authenticated;
 
 -- Browser sessions use the authorized RPCs; the server reads rows after its
 -- membership/admin checks. Direct table writes cannot choose sender_role.
 REVOKE ALL ON public.support_conversations,public.support_messages FROM PUBLIC,anon,authenticated;
 
--- Workspace admins may sign attachment URLs server-side after the message RLS
--- check; direct storage reads remain owner-only for customer browser sessions.
-DROP POLICY IF EXISTS "support attachments read" ON storage.objects;
-CREATE POLICY "support attachments read" ON storage.objects FOR SELECT TO authenticated
-USING(bucket_id='support-attachments' AND (
-  (storage.foldername(name))[1]=auth.uid()::text OR EXISTS(
-    SELECT 1 FROM public.support_messages m WHERE m.attachment_url=name
-      AND public.workspace_is_admin(m.workspace_id,auth.uid())
-  )
-));
-DROP POLICY IF EXISTS "support attachments upload" ON storage.objects;
-CREATE POLICY "support attachments upload" ON storage.objects FOR INSERT TO authenticated
-WITH CHECK(bucket_id='support-attachments' AND (storage.foldername(name))[1]=auth.uid()::text);
+-- Storage policy DDL is owner-only. Apply these through Storage > Policies when
+-- the executing SQL role is not the owner of storage.objects.
+DO $storage_policies$
+BEGIN
+  IF (SELECT rolsuper FROM pg_roles WHERE rolname=current_user)
+     OR EXISTS(SELECT 1 FROM pg_class c JOIN pg_roles r ON r.oid=c.relowner
+       WHERE c.oid='storage.objects'::regclass AND r.rolname=current_user) THEN
+    EXECUTE 'DROP POLICY IF EXISTS "support attachments read" ON storage.objects';
+    EXECUTE 'CREATE POLICY "support attachments read" ON storage.objects FOR SELECT TO authenticated USING(bucket_id=''support-attachments'' AND ((storage.foldername(name))[1]=auth.uid()::text OR public.support_attachment_admin_read(name)))';
+    EXECUTE 'DROP POLICY IF EXISTS "support attachments upload" ON storage.objects';
+    EXECUTE 'CREATE POLICY "support attachments upload" ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id=''support-attachments'' AND (storage.foldername(name))[1]=auth.uid()::text)';
+  ELSE
+    RAISE WARNING 'Skipped storage.objects policy DDL: role % is not the table owner. Update support attachments read/upload through Supabase Storage > Policies as an authorized owner.',current_user;
+  END IF;
+END;
+$storage_policies$;
 
 DO $postflight$
 DECLARE v_bad bigint;
@@ -193,6 +228,14 @@ BEGIN
      OR has_table_privilege('authenticated','public.support_messages','SELECT')
      OR has_table_privilege('authenticated','public.support_conversations','SELECT') THEN
     RAISE EXCEPTION 'Direct support table access remains granted; use the workspace-scoped RPCs';
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='support-attachments' AND name='support-attachments'
+    AND public=false AND file_size_limit=5242880 AND allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp']) THEN
+    RAISE EXCEPTION 'Private support-attachments bucket settings are missing or incompatible';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.support_attachment_admin_read(text)','EXECUTE')
+     OR has_function_privilege('anon','public.support_attachment_admin_read(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Support attachment policy helper grants are not restricted to authenticated users';
   END IF;
 END;
 $postflight$;

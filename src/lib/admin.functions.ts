@@ -112,7 +112,7 @@ export const listPlatformWorkspaces = createServerFn({ method: "GET" })
 const RegistrationWorkspaceInput = z.object({ workspaceId: z.string().uuid().optional() });
 export const getWorkspaceRegistrationLink = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => RegistrationWorkspaceInput.parse(data))
+  .inputValidator((data: unknown) => RegistrationWorkspaceInput.parse(data ?? {}))
   .handler(async ({ context, data: input }) => {
     const { data, error } = await context.supabase.rpc("get_workspace_registration_link", {
       p_workspace_id: input.workspaceId ?? context.workspaceId,
@@ -230,7 +230,7 @@ const WorkspaceCustomerInput = z.object({ userId: z.string().uuid() });
 const WorkspaceRosterInput = z.object({ workspaceId: z.string().uuid().optional() });
 export const listWorkspaceCustomers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => WorkspaceRosterInput.parse(data))
+  .inputValidator((data: unknown) => WorkspaceRosterInput.parse(data ?? {}))
   .handler(async ({ context, data: input }) => {
     const workspaceId = input.workspaceId ?? context.workspaceId;
     await requireAdmin(context.supabase, context.userId, workspaceId);

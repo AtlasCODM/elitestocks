@@ -318,12 +318,12 @@ export function WorkspaceCustomerAdministration() {
   const [email, setEmail] = useState("");
   const link = useQuery({
     queryKey: tenantQueryKey("workspace-registration-link", user?.id),
-    queryFn: () => getLink(),
+    queryFn: () => getLink({ data: {} }),
     enabled: Boolean(user),
   });
   const customers = useQuery({
     queryKey: tenantQueryKey("workspace-customers", user?.id),
-    queryFn: () => getCustomers(),
+    queryFn: () => getCustomers({ data: {} }),
     enabled: Boolean(user),
     staleTime: 0,
   });
