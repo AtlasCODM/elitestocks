@@ -22,7 +22,9 @@ export function getServerSupabaseConfiguration(): ServerSupabaseConfiguration {
     supabasePublishableKey,
     missing: [
       ...(!supabaseUrl ? ["public Supabase URL in supabase.public.config.json"] : []),
-      ...(!supabasePublishableKey ? ["browser-safe Supabase key in supabase.public.config.json"] : []),
+      ...(!supabasePublishableKey
+        ? ["browser-safe Supabase key in supabase.public.config.json"]
+        : []),
     ],
   };
 }

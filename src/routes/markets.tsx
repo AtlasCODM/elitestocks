@@ -57,14 +57,21 @@ function MarketsPage() {
                 <tr key={m.s} className="border-t border-border bg-background hover:bg-surface/50">
                   <td className="px-4 py-3 font-semibold">{m.s}</td>
                   <td className="px-4 py-3 text-right font-mono">{m.p}</td>
-                  <td className={`px-4 py-3 text-right font-mono ${m.c >= 0 ? "text-bull" : "text-bear"}`}>
-                    {m.c >= 0 ? "+" : ""}{m.c.toFixed(2)}%
+                  <td
+                    className={`px-4 py-3 text-right font-mono ${m.c >= 0 ? "text-bull" : "text-bear"}`}
+                  >
+                    {m.c >= 0 ? "+" : ""}
+                    {m.c.toFixed(2)}%
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-muted-foreground">{m.v}</td>
                   <td className="px-4 py-3 text-right font-mono text-muted-foreground">{m.cap}</td>
                   <td className="px-4 py-3">
                     <div className="ml-auto h-8 w-28">
-                      <SparkLine data={generateLine(i + 17)} color={m.c >= 0 ? "var(--bull)" : "var(--bear)"} height={32} />
+                      <SparkLine
+                        data={generateLine(i + 17)}
+                        color={m.c >= 0 ? "var(--bull)" : "var(--bear)"}
+                        height={32}
+                      />
                     </div>
                   </td>
                 </tr>

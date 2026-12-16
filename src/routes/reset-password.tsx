@@ -73,7 +73,10 @@ function ResetPasswordPage() {
           {user ? "Choose a new password" : "Reset your password"}
         </h1>
         {configurationError && (
-          <p role="status" className="mt-4 rounded-md border border-border bg-muted/30 px-3 py-2 text-center text-xs text-muted-foreground">
+          <p
+            role="status"
+            className="mt-4 rounded-md border border-border bg-muted/30 px-3 py-2 text-center text-xs text-muted-foreground"
+          >
             {configurationError}
           </p>
         )}
@@ -119,7 +122,10 @@ function ResetPasswordPage() {
               />
             </label>
             {sentTo && (
-              <p role="status" className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+              <p
+                role="status"
+                className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+              >
                 If an account matches {sentTo}, check that inbox for the reset link.
               </p>
             )}

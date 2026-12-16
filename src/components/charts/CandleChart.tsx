@@ -23,9 +23,7 @@ export function CandleChart({ seed = 42, count = 80, height = 320, showAxis = tr
     const slice = candles.slice(Math.max(0, i - 8), i + 1);
     return slice.reduce((s, c) => s + c.c, 0) / slice.length;
   });
-  const maPath = ma
-    .map((v, i) => `${i === 0 ? "M" : "L"}${i * cw + cw / 2},${y(v)}`)
-    .join(" ");
+  const maPath = ma.map((v, i) => `${i === 0 ? "M" : "L"}${i * cw + cw / 2},${y(v)}`).join(" ");
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" preserveAspectRatio="none">
@@ -47,7 +45,14 @@ export function CandleChart({ seed = 42, count = 80, height = 320, showAxis = tr
         const color = up ? "var(--bull)" : "var(--bear)";
         return (
           <g key={i}>
-            <line x1={x + cw / 2} x2={x + cw / 2} y1={y(c.h)} y2={y(c.l)} stroke={color} strokeWidth={1} />
+            <line
+              x1={x + cw / 2}
+              x2={x + cw / 2}
+              y1={y(c.h)}
+              y2={y(c.l)}
+              stroke={color}
+              strokeWidth={1}
+            />
             <rect
               x={x + 1}
               y={y(Math.max(c.o, c.c))}
@@ -120,7 +125,10 @@ export function SparkLine({
   const max = Math.max(...data);
   const range = max - min || 1;
   const path = data
-    .map((v, i) => `${i === 0 ? "M" : "L"}${(i / (data.length - 1)) * w},${height - ((v - min) / range) * height}`)
+    .map(
+      (v, i) =>
+        `${i === 0 ? "M" : "L"}${(i / (data.length - 1)) * w},${height - ((v - min) / range) * height}`,
+    )
     .join(" ");
   return (
     <svg viewBox={`0 0 ${w} ${height}`} className="h-full w-full" preserveAspectRatio="none">

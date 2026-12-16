@@ -5,26 +5,27 @@ import { useAuth, signOut } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { getAdminAccess } from "@/lib/admin.functions";
-import { listMyWorkspaces } from "@/lib/admin.functions";
+import { getAdminAccess, listMyWorkspaces } from "@/lib/admin.functions";
 import {
   getActiveWorkspaceId,
   PRIMARY_WORKSPACE_ID,
   setActiveWorkspaceId,
 } from "@/integrations/supabase/workspace";
+import { SUPPORTED_LANGUAGES, languageLabel, useI18n, type Language } from "@/lib/i18n";
 import { toast } from "sonner";
 
 const NAV = [
-  { to: "/terminal", label: "Dashboard" },
-  { to: "/wallet", label: "Wallet" },
-  { to: "/strategies", label: "Invest" },
-  { to: "/copy-trading", label: "Copy Trade" },
-  { to: "/investments", label: "Investments" },
-  { to: "/history", label: "History" },
-  { to: "/profile", label: "Profile" },
+  { to: "/terminal", key: "nav.dashboard" },
+  { to: "/wallet", key: "nav.wallet" },
+  { to: "/strategies", key: "nav.invest" },
+  { to: "/copy-trading", key: "nav.copyTrading" },
+  { to: "/investments", key: "nav.investments" },
+  { to: "/history", key: "nav.history" },
+  { to: "/profile", key: "nav.profile" },
 ] as const;
 
 export function Header() {
+  const { t, language, setLanguage } = useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -46,10 +47,8 @@ export function Header() {
   });
 
   useEffect(() => setSelectedWorkspace(getActiveWorkspaceId()), []);
-
   useEffect(() => {
-    if (open) document.body.style.overflow = "hidden";
-    else document.body.style.overflow = "";
+    document.body.style.overflow = open ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
@@ -61,8 +60,13 @@ export function Header() {
       setOpen(false);
       await navigate({ to: "/" });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to sign out.");
+      toast.error(error instanceof Error ? error.message : t("auth.unableSignOut"));
     }
+  };
+  const changeLanguage = (value: string) => {
+    void setLanguage(value as Language).catch((error: unknown) =>
+      toast.error(error instanceof Error ? error.message : t("profile.languageSaveFailed")),
+    );
   };
 
   return (
@@ -75,7 +79,6 @@ export function Header() {
               ELITE STOCKS<span className="text-gold">.</span>
             </span>
           </Link>
-
           <nav className="hidden items-center gap-1 xl:flex">
             {NAV.map((n) => (
               <Link
@@ -84,7 +87,7 @@ export function Header() {
                 className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
                 activeProps={{ className: "text-gold bg-surface-2" }}
               >
-                {n.label}
+                {t(n.key)}
               </Link>
             ))}
             {adminAccess?.isAdmin && (
@@ -93,21 +96,20 @@ export function Header() {
                 className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
                 activeProps={{ className: "text-gold bg-surface-2" }}
               >
-                Admin
+                {t("nav.admin")}
               </Link>
             )}
           </nav>
-
           <div className="ml-auto flex items-center gap-2">
             {(workspaceData?.workspaces?.length ?? 0) > 1 && (
               <select
                 aria-label="Active workspace"
                 value={selectedWorkspace}
                 onChange={(event) => {
-                  const workspaceId = event.target.value;
                   try {
-                    setActiveWorkspaceId(workspaceId);
-                    setSelectedWorkspace(workspaceId);
+                    const id = event.target.value;
+                    setActiveWorkspaceId(id);
+                    setSelectedWorkspace(id);
                     window.location.reload();
                   } catch (error) {
                     toast.error(
@@ -124,7 +126,22 @@ export function Header() {
                 ))}
               </select>
             )}
-            <button className="hidden rounded-md border border-border bg-surface p-2 text-muted-foreground hover:text-foreground md:inline-flex">
+            <select
+              aria-label={t("language.label")}
+              value={language}
+              onChange={(event) => changeLanguage(event.target.value)}
+              className="hidden max-w-32 rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-foreground sm:inline-block"
+            >
+              {SUPPORTED_LANGUAGES.map((item) => (
+                <option key={item} value={item}>
+                  {languageLabel(item)}
+                </option>
+              ))}
+            </select>
+            <button
+              aria-label="Notifications"
+              className="hidden rounded-md border border-border bg-surface p-2 text-muted-foreground hover:text-foreground md:inline-flex"
+            >
               <Bell className="h-4 w-4" />
             </button>
             {user ? (
@@ -138,7 +155,7 @@ export function Header() {
                 <button
                   onClick={handleSignOut}
                   className="hidden rounded-md border border-border bg-surface p-2 text-muted-foreground hover:text-foreground md:inline-flex"
-                  aria-label="Sign out"
+                  aria-label={t("nav.signOut")}
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
@@ -149,20 +166,20 @@ export function Header() {
                   to="/login"
                   className="hidden rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 sm:inline-block"
                 >
-                  Sign In
+                  {t("nav.signIn")}
                 </Link>
                 <Link
                   to="/signup"
                   className="rounded-md bg-gold px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:brightness-110"
                 >
-                  Open Account
+                  {t("nav.openAccount")}
                 </Link>
               </>
             )}
             <button
-              onClick={() => setOpen((s) => !s)}
+              onClick={() => setOpen((value) => !value)}
               className="inline-flex rounded-md border border-border bg-surface p-2 text-muted-foreground hover:text-foreground xl:hidden"
-              aria-label="Toggle menu"
+              aria-label={t("nav.toggleMenu")}
               aria-expanded={open}
             >
               {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -170,8 +187,6 @@ export function Header() {
           </div>
         </div>
       </header>
-      {/* Rendered outside the sticky header so fixed layers cannot be clipped or
-          trapped by its stacking context. */}
       {open && (
         <>
           <div
@@ -191,7 +206,7 @@ export function Header() {
                   className="rounded-md px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-surface-2 hover:text-foreground"
                   activeProps={{ className: "text-gold bg-surface-2" }}
                 >
-                  {n.label}
+                  {t(n.key)}
                 </Link>
               ))}
               {adminAccess?.isAdmin && (
@@ -199,18 +214,31 @@ export function Header() {
                   to="/admin"
                   onClick={() => setOpen(false)}
                   className="rounded-md px-3 py-3 text-sm font-medium text-gold hover:bg-surface-2"
-                  activeProps={{ className: "text-gold bg-surface-2" }}
                 >
-                  Admin Dashboard
+                  {t("nav.admin")}
                 </Link>
               )}
+              <label className="mt-2 border-t border-border px-3 pt-4 text-xs text-muted-foreground">
+                {t("language.label")}
+                <select
+                  value={language}
+                  onChange={(event) => changeLanguage(event.target.value)}
+                  className="mt-2 w-full rounded-md border border-border bg-surface px-2 py-2 text-sm text-foreground"
+                >
+                  {SUPPORTED_LANGUAGES.map((item) => (
+                    <option key={item} value={item}>
+                      {languageLabel(item)}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <div className="my-2 border-t border-border" />
               {user ? (
                 <button
                   onClick={handleSignOut}
                   className="flex items-center gap-2 rounded-md px-3 py-3 text-left text-sm text-muted-foreground hover:bg-surface-2 hover:text-foreground"
                 >
-                  <LogOut className="h-4 w-4" /> Sign out
+                  <LogOut className="h-4 w-4" /> {t("nav.signOut")}
                 </button>
               ) : (
                 <>
@@ -219,14 +247,14 @@ export function Header() {
                     onClick={() => setOpen(false)}
                     className="rounded-md px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-surface-2 hover:text-foreground"
                   >
-                    Sign In
+                    {t("nav.signIn")}
                   </Link>
                   <Link
                     to="/signup"
                     onClick={() => setOpen(false)}
                     className="mt-1 rounded-md bg-gold px-3 py-3 text-center text-sm font-semibold text-primary-foreground"
                   >
-                    Open Account
+                    {t("nav.openAccount")}
                   </Link>
                 </>
               )}

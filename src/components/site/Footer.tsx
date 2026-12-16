@@ -13,8 +13,8 @@ export function Footer() {
             </span>
           </div>
           <p className="mt-4 max-w-sm text-sm text-muted-foreground">
-            Institutional-grade digital asset trading infrastructure. Engineered for
-            scale, security, and execution.
+            Institutional-grade digital asset trading infrastructure. Engineered for scale,
+            security, and execution.
           </p>
           <div className="mt-6 flex items-center gap-4 text-xs text-muted-foreground">
             <span>elite.stock</span>
@@ -53,7 +53,9 @@ export function Footer() {
       <div className="border-t border-border/60 py-5">
         <div className="mx-auto flex max-w-[1600px] flex-col items-start justify-between gap-2 px-6 text-xs text-muted-foreground md:flex-row md:items-center">
           <span>© 2026 Elite Stock. All rights reserved.</span>
-          <span>System status: <span className="text-bull">All systems operational</span></span>
+          <span>
+            System status: <span className="text-bull">All systems operational</span>
+          </span>
         </div>
       </div>
     </footer>

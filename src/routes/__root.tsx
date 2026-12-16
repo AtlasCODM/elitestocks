@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AuthProvider } from "@/hooks/useAuth";
+import { I18nProvider, useI18n } from "@/lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
 import { PlatformActivityNotifications } from "@/components/site/PlatformActivityNotifications";
 import { SupportWidget } from "@/components/site/SupportWidget";
@@ -20,20 +21,19 @@ import { MaintenancePage } from "./maintenance";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="font-display text-7xl font-bold text-gold gold-text-glow">404</h1>
-        <h2 className="mt-4 text-xl font-semibold">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist.
-        </p>
+        <h2 className="mt-4 text-xl font-semibold">{t("error.pageNotFound")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("error.pageNotFoundDescription")}</p>
         <div className="mt-6">
           <Link
             to="/"
             className="rounded-md bg-gold px-4 py-2 text-sm font-semibold text-primary-foreground"
           >
-            Return home
+            {t("error.returnHome")}
           </Link>
         </div>
       </div>
@@ -44,11 +44,12 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-  const message = error instanceof Error ? error.message : "An unexpected error occurred.";
+  const { t } = useI18n();
+  const message = error instanceof Error ? error.message : t("error.somethingWrong");
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold">Something went wrong</h1>
+        <h1 className="text-xl font-semibold">{t("error.somethingWrong")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{message}</p>
         <button
           onClick={() => {
@@ -57,7 +58,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
           }}
           className="mt-6 rounded-md bg-gold px-4 py-2 text-sm font-semibold text-primary-foreground"
         >
-          Retry
+          {t("error.retry")}
         </button>
       </div>
     </div>
@@ -139,7 +140,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <MaintenanceGate />
+        <I18nProvider>
+          <MaintenanceGate />
+        </I18nProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
