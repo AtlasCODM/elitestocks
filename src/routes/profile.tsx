@@ -30,7 +30,7 @@ export const Route = createFileRoute("/profile")({
 function ProfilePage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const { t, language, setLanguage, country, setCountry } = useI18n();
+  const { t, language, setLanguage, country, currency, setCountry } = useI18n();
   const checkAdmin = useServerFn(getAdminAccess);
   const { data: adminAccess } = useQuery({
     queryKey: ["admin-access", user?.id],
@@ -131,6 +131,11 @@ function ProfilePage() {
                 </option>
               ))}
             </select>
+            <div className="mt-4 border-t border-border pt-4">
+              <div className="text-sm font-semibold">{t("profile.currency")}</div>
+              <p className="mt-1 text-xs text-muted-foreground">{t("profile.currencyHelp")}</p>
+              <div className="mt-2 font-mono text-sm text-foreground">{currency}</div>
+            </div>
           </div>
         </div>
 

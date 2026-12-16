@@ -180,3 +180,22 @@ GRANT EXECUTE ON FUNCTION public.workspace_engine_create_copy_trade(uuid, uuid, 
 
 -- PostgREST must refresh its function schema cache before RPC clients can resolve the overloads.
 NOTIFY pgrst, 'reload schema';
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'wallets') THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.wallets;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'investments') THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.investments;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'copy_trades') THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.copy_trades;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'transactions') THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.transactions;
+    END IF;
+  END IF;
+END;
+$$;

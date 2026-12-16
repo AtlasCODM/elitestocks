@@ -6,6 +6,7 @@ export const SUPPORTED_LANGUAGES = ["en", "de", "es", "pt", "zh-CN"] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 export const SUPPORTED_COUNTRIES = ["US", "DE", "ES", "PT", "BR", "CN", "FR", "GB"] as const;
 export type Country = (typeof SUPPORTED_COUNTRIES)[number];
+export type DisplayCurrency = "USD" | "EUR" | "BRL" | "CNY" | "GBP";
 
 const LANGUAGE_STORAGE_KEY = "elitestocks.language";
 const COUNTRY_STORAGE_KEY = "elitestocks.country";
@@ -21,6 +22,9 @@ const english: Dictionary = {
   "language.zh-CN": "Simplified Chinese",
   "profile.country": "Country",
   "profile.countryHelp": "Your country suggests a language until you choose one explicitly.",
+  "profile.currency": "Display currency",
+  "profile.currencyHelp":
+    "This is your regional display preference. Crypto balances and positions remain in their recorded asset; no unverified conversion is applied.",
   "nav.dashboard": "Dashboard",
   "nav.wallet": "Wallet",
   "nav.invest": "Invest",
@@ -43,6 +47,7 @@ const english: Dictionary = {
   "dashboard.currentValue": "Current investment value",
   "dashboard.profitLoss": "Actual profit / loss",
   "dashboard.profitLossPercent": "Profit / loss percentage",
+  "dashboard.assetSeparated": "Shown by asset",
   "dashboard.activeInvestments": "Active investments",
   "dashboard.refreshing": "Refreshing from your account…",
   "dashboard.lastUpdated": "Last updated",
@@ -127,6 +132,7 @@ const translations: Record<Language, Dictionary> = {
     "dashboard.currentValue": "Aktueller Anlagewert",
     "dashboard.profitLoss": "Tatsächlicher Gewinn / Verlust",
     "dashboard.profitLossPercent": "Gewinn-/Verlustquote",
+    "dashboard.assetSeparated": "Nach Vermögenswert angezeigt",
     "dashboard.activeInvestments": "Aktive Investitionen",
     "dashboard.refreshing": "Kontodaten werden aktualisiert…",
     "dashboard.lastUpdated": "Zuletzt aktualisiert",
@@ -162,6 +168,12 @@ const translations: Record<Language, Dictionary> = {
     "profile.signOutDescription": "Sitzung beenden",
     "profile.languageHelp":
       "Wählen Sie die Sprache für die gesamte Anwendung. Diese Einstellung wird in Ihrem Konto gespeichert.",
+    "profile.country": "Land",
+    "profile.countryHelp":
+      "Ihr Land schlägt eine Sprache vor, bis Sie ausdrücklich eine auswählen.",
+    "profile.currency": "Anzeigewährung",
+    "profile.currencyHelp":
+      "Regionale Anzeigeeinstellung. Kryptoguthaben bleiben in ihrem erfassten Vermögenswert.",
     "profile.languageSaved": "Spracheinstellung gespeichert",
     "profile.languageSaveFailed":
       "Die Sprache wurde für diese Sitzung geändert, konnte aber nicht im Konto gespeichert werden.",
@@ -208,6 +220,7 @@ const translations: Record<Language, Dictionary> = {
     "dashboard.currentValue": "Valor actual de las inversiones",
     "dashboard.profitLoss": "Ganancia / pérdida real",
     "dashboard.profitLossPercent": "Porcentaje de ganancia / pérdida",
+    "dashboard.assetSeparated": "Mostrado por activo",
     "dashboard.activeInvestments": "Inversiones activas",
     "dashboard.refreshing": "Actualizando desde tu cuenta…",
     "dashboard.lastUpdated": "Última actualización",
@@ -243,6 +256,11 @@ const translations: Record<Language, Dictionary> = {
     "profile.signOutDescription": "Finalizar sesión",
     "profile.languageHelp":
       "Elige el idioma de toda la aplicación. Esta preferencia se guarda en tu cuenta.",
+    "profile.country": "País",
+    "profile.countryHelp": "Tu país sugiere un idioma hasta que elijas uno explícitamente.",
+    "profile.currency": "Moneda de visualización",
+    "profile.currencyHelp":
+      "Preferencia regional. Los saldos cripto permanecen en su activo registrado.",
     "profile.languageSaved": "Preferencia de idioma guardada",
     "profile.languageSaveFailed":
       "El idioma cambió en esta sesión, pero no se pudo guardar en tu cuenta.",
@@ -289,6 +307,7 @@ const translations: Record<Language, Dictionary> = {
     "dashboard.currentValue": "Valor atual dos investimentos",
     "dashboard.profitLoss": "Lucro / perda real",
     "dashboard.profitLossPercent": "Percentual de lucro / perda",
+    "dashboard.assetSeparated": "Exibido por ativo",
     "dashboard.activeInvestments": "Investimentos ativos",
     "dashboard.refreshing": "Atualizando sua conta…",
     "dashboard.lastUpdated": "Última atualização",
@@ -323,6 +342,11 @@ const translations: Record<Language, Dictionary> = {
     "profile.signOutDescription": "Encerrar sessão",
     "profile.languageHelp":
       "Escolha o idioma usado em toda a aplicação. Esta preferência será salva na sua conta.",
+    "profile.country": "País",
+    "profile.countryHelp": "Seu país sugere um idioma até que você escolha um explicitamente.",
+    "profile.currency": "Moeda de exibição",
+    "profile.currencyHelp":
+      "Preferência regional. Os saldos cripto permanecem no ativo registrado.",
     "profile.languageSaved": "Preferência de idioma salva",
     "profile.languageSaveFailed":
       "O idioma mudou nesta sessão, mas não pôde ser salvo na sua conta.",
@@ -368,6 +392,7 @@ const translations: Record<Language, Dictionary> = {
     "dashboard.currentValue": "当前投资价值",
     "dashboard.profitLoss": "实际盈亏",
     "dashboard.profitLossPercent": "盈亏百分比",
+    "dashboard.assetSeparated": "按资产分别显示",
     "dashboard.activeInvestments": "活跃投资",
     "dashboard.refreshing": "正在更新账户数据…",
     "dashboard.lastUpdated": "最后更新",
@@ -398,6 +423,10 @@ const translations: Record<Language, Dictionary> = {
     "profile.investDescription": "策略计划",
     "profile.signOutDescription": "结束会话",
     "profile.languageHelp": "选择整个应用使用的语言。此偏好将保存到您的账户。",
+    "profile.country": "国家/地区",
+    "profile.countryHelp": "在您明确选择语言之前，国家/地区会提供语言建议。",
+    "profile.currency": "显示货币",
+    "profile.currencyHelp": "区域显示偏好。加密资产余额仍以记录的资产显示。",
     "profile.languageSaved": "语言偏好已保存",
     "profile.languageSaveFailed": "本次会话已切换语言，但无法保存到您的账户。",
     "error.pageNotFound": "页面未找到",
@@ -447,6 +476,14 @@ function countryLanguage(country: Country | null): Language | null {
   return country ? "en" : null;
 }
 
+function countryCurrency(country: Country | null): DisplayCurrency {
+  if (country === "DE" || country === "ES" || country === "PT" || country === "FR") return "EUR";
+  if (country === "BR") return "BRL";
+  if (country === "CN") return "CNY";
+  if (country === "GB") return "GBP";
+  return "USD";
+}
+
 function initialLanguage(user: ReturnType<typeof useAuth>["user"]): Language {
   return (
     (user?.user_metadata?.language_source === "country"
@@ -464,6 +501,7 @@ type I18nContextValue = {
   language: Language;
   setLanguage: (language: Language) => Promise<void>;
   country: Country | null;
+  currency: DisplayCurrency;
   setCountry: (country: Country) => Promise<void>;
   t: (key: string) => string;
   formatMoney: (value: number, currency?: string) => string;
@@ -518,6 +556,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         }
       },
       country,
+      currency: countryCurrency(country),
       setCountry: async (next) => {
         setCountryState(next);
         try {

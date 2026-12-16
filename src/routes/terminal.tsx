@@ -6,7 +6,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getWalletState } from "@/lib/wallet.functions";
 import { tenantQueryKey } from "@/integrations/supabase/workspace";
+import { getActiveWorkspaceId } from "@/integrations/supabase/workspace";
+import { ensureSupabaseClient } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
+import { ASSETS } from "@/lib/platform";
 import {
   Loader2,
   RefreshCw,
@@ -33,6 +36,7 @@ export const Route = createFileRoute("/terminal")({
 type Position = {
   id: string;
   amount: number | string;
+  asset: string;
   status: string;
   summary?: { principal?: number; actualCreditedProfit?: number } | null;
 };
@@ -55,6 +59,64 @@ function TerminalPage() {
     refetchInterval: 15000,
   });
   useEffect(() => {
+    if (!user) return;
+    let channel: ReturnType<Awaited<ReturnType<typeof ensureSupabaseClient>>["channel"]> | null =
+      null;
+    let cancelled = false;
+    void ensureSupabaseClient().then((client) => {
+      if (cancelled) return;
+      const workspaceId = getActiveWorkspaceId();
+      channel = client
+        .channel(`portfolio-${workspaceId}-${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "wallets",
+            filter: `workspace_id=eq.${workspaceId}`,
+          },
+          () => void query.refetch(),
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "investments",
+            filter: `workspace_id=eq.${workspaceId}`,
+          },
+          () => void query.refetch(),
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "copy_trades",
+            filter: `workspace_id=eq.${workspaceId}`,
+          },
+          () => void query.refetch(),
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "transactions",
+            filter: `workspace_id=eq.${workspaceId}`,
+          },
+          () => void query.refetch(),
+        )
+        .subscribe();
+    });
+    return () => {
+      cancelled = true;
+      if (channel)
+        void ensureSupabaseClient().then((client) => void client.removeChannel(channel!));
+    };
+  }, [query.refetch, user]);
+  useEffect(() => {
     if (!loading && !user) navigate({ to: "/login" });
   }, [loading, user, navigate]);
   if (loading || !user) return <div className="min-h-screen bg-background" />;
@@ -62,19 +124,26 @@ function TerminalPage() {
   const data = query.data as WalletState | undefined;
   const positions = [...(data?.investments ?? []), ...(data?.copyTrades ?? [])];
   const active = positions.filter((position) => position.status === "active");
-  const availableBalance = data?.wallets.find((wallet) => wallet.asset === "USDT");
-  const available = Number(availableBalance?.balance ?? 0);
-  const invested = active.reduce(
-    (sum, position) => sum + Number(position.summary?.principal ?? position.amount),
-    0,
-  );
-  const actualProfit = active.reduce(
-    (sum, position) => sum + Number(position.summary?.actualCreditedProfit ?? 0),
-    0,
-  );
-  const currentInvestmentValue = invested + actualProfit;
-  const totalValue = available + currentInvestmentValue;
-  const profitPercent = invested > 0 ? (actualProfit / invested) * 100 : 0;
+  const assetRows = ASSETS.map((asset) => {
+    const available = Number(data?.wallets.find((wallet) => wallet.asset === asset)?.balance ?? 0);
+    const positions = active.filter((position) => position.asset === asset);
+    const invested = positions.reduce(
+      (sum, position) => sum + Number(position.summary?.principal ?? position.amount),
+      0,
+    );
+    const actualProfit = positions.reduce(
+      (sum, position) => sum + Number(position.summary?.actualCreditedProfit ?? 0),
+      0,
+    );
+    return {
+      asset,
+      available,
+      invested,
+      actualProfit,
+      total: available + invested + actualProfit,
+      positions,
+    };
+  }).filter((row) => row.available !== 0 || row.invested !== 0 || row.actualProfit !== 0);
   const hasData = Boolean(data) && !query.isError;
 
   return (
@@ -123,22 +192,15 @@ function TerminalPage() {
         ) : (
           <>
             <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Metric
-                label={t("dashboard.totalValue")}
-                value={formatMoney(totalValue)}
-                icon={CircleDollarSign}
-                primary
-              />
-              <Metric
-                label={t("dashboard.availableBalance")}
-                value={formatMoney(available)}
-                icon={WalletCards}
-              />
-              <Metric
-                label={t("dashboard.currentValue")}
-                value={formatMoney(currentInvestmentValue)}
-                icon={TrendingUp}
-              />
+              {assetRows.map((row, index) => (
+                <Metric
+                  key={row.asset}
+                  label={`${row.asset} ${t("dashboard.totalValue")}`}
+                  value={formatMoney(row.total, row.asset)}
+                  icon={index === 0 ? CircleDollarSign : WalletCards}
+                  primary={index === 0}
+                />
+              ))}
               <Metric
                 label={t("dashboard.activeInvestments")}
                 value={String(active.length)}
@@ -156,13 +218,14 @@ function TerminalPage() {
                   </div>
                   <div className="text-right">
                     <div
-                      className={`font-mono text-2xl font-bold ${actualProfit >= 0 ? "text-bull" : "text-bear"}`}
+                      className={`font-mono text-2xl font-bold ${assetRows.every((row) => row.actualProfit >= 0) ? "text-bull" : "text-bear"}`}
                     >
-                      {formatMoney(actualProfit)}
+                      {assetRows.length === 1
+                        ? formatMoney(assetRows[0].actualProfit, assetRows[0].asset)
+                        : t("dashboard.assetSeparated")}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {t("dashboard.profitLoss")} ·{" "}
-                      {profitPercent.toLocaleString(language, { maximumFractionDigits: 2 })}%
+                      {t("dashboard.profitLoss")} · {t("dashboard.assetSeparated")}
                     </div>
                   </div>
                 </div>
@@ -179,25 +242,30 @@ function TerminalPage() {
               <div className="panel p-6">
                 <h2 className="font-display text-xl font-bold">{t("dashboard.invested")}</h2>
                 <div className="mt-5 space-y-4">
-                  <Breakdown
-                    label={t("dashboard.invested")}
-                    value={invested}
-                    total={Math.max(invested, currentInvestmentValue)}
-                  />
-                  <Breakdown
-                    label={t("dashboard.profitLoss")}
-                    value={actualProfit}
-                    total={Math.max(invested, currentInvestmentValue)}
-                    positive={actualProfit >= 0}
-                  />
-                  <div className="border-t border-border pt-4">
-                    <div className="text-xs text-muted-foreground">
-                      {t("dashboard.profitLossPercent")}
+                  {assetRows.length === 0 ? (
+                    <div className="text-sm text-muted-foreground">
+                      {t("dashboard.noInvestments")}
                     </div>
-                    <div className="mt-1 font-mono text-xl font-semibold">
-                      {profitPercent.toLocaleString(language, { maximumFractionDigits: 2 })}%
-                    </div>
-                  </div>
+                  ) : (
+                    assetRows.map((row) => (
+                      <div key={row.asset} className="border-b border-border pb-3 last:border-0">
+                        <div className="text-xs font-semibold text-foreground">{row.asset}</div>
+                        <Breakdown
+                          label={t("dashboard.invested")}
+                          value={row.invested}
+                          total={Math.max(row.invested, row.invested + row.actualProfit)}
+                          currency={row.asset}
+                        />
+                        <Breakdown
+                          label={t("dashboard.profitLoss")}
+                          value={row.actualProfit}
+                          total={Math.max(row.invested, row.invested + row.actualProfit)}
+                          positive={row.actualProfit >= 0}
+                          currency={row.asset}
+                        />
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </section>
@@ -246,7 +314,10 @@ function TerminalPage() {
                         <span className="h-2 w-2 rounded-full bg-bull" />
                       </div>
                       <div className="mt-4 font-mono text-lg font-semibold">
-                        {formatMoney(Number(position.summary?.principal ?? position.amount))}
+                        {formatMoney(
+                          Number(position.summary?.principal ?? position.amount),
+                          position.asset,
+                        )}
                       </div>
                       <div className="mt-1 text-xs text-muted-foreground">
                         {t("dashboard.invested")}
@@ -291,18 +362,20 @@ function Breakdown({
   value,
   total,
   positive = true,
+  currency,
 }: {
   label: string;
   value: number;
   total: number;
   positive?: boolean;
+  currency: string;
 }) {
   return (
     <div>
       <div className="flex justify-between text-xs">
         <span className="text-muted-foreground">{label}</span>
         <span className={positive ? "text-bull" : "text-bear"}>
-          {value.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDT
+          {value.toLocaleString(undefined, { maximumFractionDigits: 2 })} {currency}
         </span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
