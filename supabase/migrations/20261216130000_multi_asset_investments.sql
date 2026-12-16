@@ -177,3 +177,6 @@ REVOKE ALL ON FUNCTION public.workspace_engine_create_investment(uuid, text, num
 REVOKE ALL ON FUNCTION public.workspace_engine_create_copy_trade(uuid, uuid, numeric, public.asset_type) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.workspace_engine_create_investment(uuid, text, numeric, public.asset_type) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.workspace_engine_create_copy_trade(uuid, uuid, numeric, public.asset_type) TO authenticated, service_role;
+
+-- PostgREST must refresh its function schema cache before RPC clients can resolve the overloads.
+NOTIFY pgrst, 'reload schema';
