@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listTraders, createCopyTrade } from "@/lib/copy.functions";
 import { getWalletState } from "@/lib/wallet.functions";
 import { parseFinancialAmount } from "@/lib/financial-amount";
+import { ASSETS, type Asset } from "@/lib/platform";
 import { useAuth } from "@/hooks/useAuth";
 import { InvestmentSummary } from "@/components/site/InvestmentSummary";
 import type { PositionSummary } from "@/lib/investment-engine";
@@ -46,6 +47,7 @@ type CopyTrade = {
   id: string;
   trader?: { name?: string | null } | null;
   amount: number | string;
+  asset?: string;
   status: string;
   matures_at: string;
   summary?: PositionSummary | null;
@@ -81,12 +83,14 @@ function CopyTradingPage() {
   });
   const wallet = walletQuery.data as WalletState | undefined;
   const traders = (traderQuery.data?.traders ?? []) as Trader[];
-  const usdt = wallet?.wallets.find((entry) => entry.asset === "USDT");
+  const [asset, setAsset] = useState<Asset>("USDT");
+  const selectedWallet = wallet?.wallets.find((entry) => entry.asset === asset);
   const [openId, setOpenId] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
 
   const mutation = useMutation({
-    mutationFn: (value: { trader_id: string; amount: string }) => copyFn({ data: value }),
+    mutationFn: (value: { trader_id: string; amount: string; asset: Asset }) =>
+      copyFn({ data: value }),
     onSuccess: () => {
       toast.success("Copy trade activated");
       setOpenId(null);
@@ -110,8 +114,9 @@ function CopyTradingPage() {
             Mirror elite portfolios
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Follow trader snapshots and allocate USDT. Snapshot rates are historical/trader-provided
-            projections, not automatic fixed profits or guarantees.
+            Follow trader snapshots and allocate the supported wallet asset of your choice. Snapshot
+            rates are historical/trader-provided projections, not automatic fixed profits or
+            guarantees.
           </p>
           {user && (
             <div className="mt-3 text-xs text-muted-foreground">
@@ -119,7 +124,9 @@ function CopyTradingPage() {
               {walletUnavailable ? (
                 <span className="text-amber-400">Wallet unavailable — retry before copying</span>
               ) : (
-                <span className="font-mono text-foreground">{money(usdt?.balance ?? 0)} USDT</span>
+                <span className="font-mono text-foreground">
+                  {money(selectedWallet?.balance ?? 0)} {asset}
+                </span>
               )}
             </div>
           )}
@@ -149,7 +156,7 @@ function CopyTradingPage() {
             {
               label: "Copy amount range",
               value: config
-                ? `${money(config.minInvestment)}–${money(config.maxInvestment)} USDT`
+                ? `${money(config.minInvestment)}–${money(config.maxInvestment)} ${asset}`
                 : "Unavailable",
             },
             { label: "Return basis", value: "Trader snapshot" },
@@ -224,6 +231,17 @@ function CopyTradingPage() {
                     <td className="px-4 py-4 text-right">
                       {openId === trader.id ? (
                         <div className="flex items-center justify-end gap-2">
+                          <select
+                            value={asset}
+                            onChange={(event) => setAsset(event.target.value as Asset)}
+                            className="rounded border border-border bg-background px-2 py-1 text-xs"
+                          >
+                            {ASSETS.map((item) => (
+                              <option key={item} value={item}>
+                                {item}
+                              </option>
+                            ))}
+                          </select>
                           <input
                             value={amount}
                             onChange={(event) => setAmount(event.target.value)}
@@ -252,12 +270,12 @@ function CopyTradingPage() {
                               )
                                 return toast.error(
                                   config
-                                    ? `Copy amount must be between ${money(config.minInvestment)} and ${money(config.maxInvestment)} USDT`
+                                    ? `Copy amount must be between ${money(config.minInvestment)} and ${money(config.maxInvestment)} ${asset}`
                                     : "Configuration unavailable",
                                 );
                               if (walletUnavailable)
                                 return toast.error("Wallet is unavailable. Retry before copying.");
-                              mutation.mutate({ trader_id: trader.id, amount: raw });
+                              mutation.mutate({ trader_id: trader.id, amount: raw, asset });
                             }}
                             disabled={mutation.isPending || unavailable || walletUnavailable}
                             className="rounded bg-gold px-3 py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-60"

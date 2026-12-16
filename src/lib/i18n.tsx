@@ -4,8 +4,11 @@ import { useAuth } from "@/hooks/useAuth";
 
 export const SUPPORTED_LANGUAGES = ["en", "de", "es", "pt", "zh-CN"] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
+export const SUPPORTED_COUNTRIES = ["US", "DE", "ES", "PT", "BR", "CN", "FR", "GB"] as const;
+export type Country = (typeof SUPPORTED_COUNTRIES)[number];
 
 const LANGUAGE_STORAGE_KEY = "elitestocks.language";
+const COUNTRY_STORAGE_KEY = "elitestocks.country";
 
 type Dictionary = Record<string, string>;
 
@@ -16,6 +19,8 @@ const english: Dictionary = {
   "language.es": "Spanish",
   "language.pt": "Portuguese",
   "language.zh-CN": "Simplified Chinese",
+  "profile.country": "Country",
+  "profile.countryHelp": "Your country suggests a language until you choose one explicitly.",
   "nav.dashboard": "Dashboard",
   "nav.wallet": "Wallet",
   "nav.invest": "Invest",
@@ -428,9 +433,26 @@ function browserLanguage(): Language {
   return normalizeLanguage(navigator.language) ?? "en";
 }
 
+function normalizeCountry(value: unknown): Country | null {
+  return typeof value === "string" && SUPPORTED_COUNTRIES.includes(value as Country)
+    ? (value as Country)
+    : null;
+}
+
+function countryLanguage(country: Country | null): Language | null {
+  if (country === "DE") return "de";
+  if (country === "ES") return "es";
+  if (country === "PT" || country === "BR") return "pt";
+  if (country === "CN") return "zh-CN";
+  return country ? "en" : null;
+}
+
 function initialLanguage(user: ReturnType<typeof useAuth>["user"]): Language {
   return (
-    normalizeLanguage(user?.user_metadata?.language) ??
+    (user?.user_metadata?.language_source === "country"
+      ? null
+      : normalizeLanguage(user?.user_metadata?.language)) ??
+    countryLanguage(normalizeCountry(user?.user_metadata?.country)) ??
     normalizeLanguage(
       typeof window === "undefined" ? null : window.localStorage.getItem(LANGUAGE_STORAGE_KEY),
     ) ??
@@ -441,6 +463,8 @@ function initialLanguage(user: ReturnType<typeof useAuth>["user"]): Language {
 type I18nContextValue = {
   language: Language;
   setLanguage: (language: Language) => Promise<void>;
+  country: Country | null;
+  setCountry: (country: Country) => Promise<void>;
   t: (key: string) => string;
   formatMoney: (value: number, currency?: string) => string;
   formatDate: (value: string | Date) => string;
@@ -450,11 +474,20 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [language, setLanguageState] = useState<Language>(() => initialLanguage(user));
+  const [country, setCountryState] = useState<Country | null>(() =>
+    normalizeCountry(user?.user_metadata?.country),
+  );
 
   useEffect(() => {
-    const preferred = normalizeLanguage(user?.user_metadata?.language);
+    const preferred = initialLanguage(user);
+    setCountryState(normalizeCountry(user?.user_metadata?.country));
     if (preferred) setLanguageState(preferred);
-  }, [user?.id, user?.user_metadata?.language]);
+  }, [
+    user?.id,
+    user?.user_metadata?.language,
+    user?.user_metadata?.language_source,
+    user?.user_metadata?.country,
+  ]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -478,7 +511,39 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         }
         if (user) {
           const client = await ensureSupabaseClient();
-          const { error } = await client.auth.updateUser({ data: { language: next } });
+          const { error } = await client.auth.updateUser({
+            data: { language: next, language_source: "explicit" },
+          });
+          if (error) throw error;
+        }
+      },
+      country,
+      setCountry: async (next) => {
+        setCountryState(next);
+        try {
+          window.localStorage.setItem(COUNTRY_STORAGE_KEY, next);
+        } catch {
+          /* best effort */
+        }
+        const suggested = countryLanguage(next);
+        const hasExplicitLanguage =
+          Boolean(user?.user_metadata?.language) &&
+          user?.user_metadata?.language_source !== "country";
+        if (suggested && !hasExplicitLanguage) {
+          setLanguageState(suggested);
+          try {
+            window.localStorage.setItem(LANGUAGE_STORAGE_KEY, suggested);
+          } catch {
+            /* best effort */
+          }
+        }
+        if (user) {
+          const client = await ensureSupabaseClient();
+          const data =
+            hasExplicitLanguage || !suggested
+              ? { country: next }
+              : { country: next, language: suggested, language_source: "country" };
+          const { error } = await client.auth.updateUser({ data });
           if (error) throw error;
         }
       },
@@ -493,7 +558,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
           new Date(value),
         ),
     }),
-    [language, user],
+    [country, language, user],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

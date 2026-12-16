@@ -12,6 +12,7 @@ import { createInvestment } from "@/lib/invest.functions";
 import { getWalletState } from "@/lib/wallet.functions";
 import { previewInvestment, type PositionSummary } from "@/lib/investment-engine";
 import { parseFinancialAmount } from "@/lib/financial-amount";
+import { ASSETS, type Asset } from "@/lib/platform";
 import { InvestmentSummary } from "@/components/site/InvestmentSummary";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -33,6 +34,7 @@ type InvestmentRow = {
   id: string;
   plan_tier: string;
   amount: number | string;
+  asset?: string;
   profit_pct: number | string;
   status: string;
   matures_at: string;
@@ -72,13 +74,14 @@ function StrategiesPage() {
     refetchInterval: 15000,
   });
   const walletData = walletQuery.data as WalletState | undefined;
-  const usdt = walletData?.wallets.find((w) => w.asset === "USDT");
+  const [asset, setAsset] = useState<Asset>("USDT");
+  const selectedWallet = walletData?.wallets.find((w) => w.asset === asset);
 
   const [openPlan, setOpenPlan] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
 
   const mutation = useMutation({
-    mutationFn: (v: { tier: string; amount: string }) => invest({ data: v }),
+    mutationFn: (v: { tier: string; amount: string; asset: Asset }) => invest({ data: v }),
     onSuccess: () => {
       toast.success("Investment activated");
       setOpenPlan(null);
@@ -111,7 +114,9 @@ function StrategiesPage() {
               {walletUnavailable ? (
                 <span className="text-amber-400">Wallet unavailable — retry before investing</span>
               ) : (
-                <span className="font-mono text-foreground">{money(usdt?.balance ?? 0)} USDT</span>
+                <span className="font-mono text-foreground">
+                  {money(selectedWallet?.balance ?? 0)} {asset}
+                </span>
               )}
             </div>
           )}
@@ -172,7 +177,7 @@ function StrategiesPage() {
                     <div className="text-right text-[11px] text-muted-foreground">
                       <div>Investment range</div>
                       <div className="font-mono text-foreground">
-                        {money(config.minInvestment)}–{money(config.maxInvestment)} USDT
+                        {money(config.minInvestment)}–{money(config.maxInvestment)} {asset}
                       </div>
                     </div>
                   </div>
@@ -183,10 +188,24 @@ function StrategiesPage() {
 
                   {openPlan === plan.tier && plan.enabled ? (
                     <div className="relative mt-6 space-y-3">
+                      <label className="block text-xs text-muted-foreground">
+                        Investment currency
+                        <select
+                          value={asset}
+                          onChange={(event) => setAsset(event.target.value as Asset)}
+                          className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
+                        >
+                          {ASSETS.map((item) => (
+                            <option key={item} value={item}>
+                              {item}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                       <input
                         value={amount}
                         onChange={(event) => setAmount(event.target.value)}
-                        placeholder={`${config.minInvestment}–${config.maxInvestment} USDT`}
+                        placeholder={`${config.minInvestment}–${config.maxInvestment} ${asset}`}
                         inputMode="decimal"
                         className="w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-sm outline-none focus:border-gold"
                       />
@@ -194,18 +213,20 @@ function StrategiesPage() {
                         <div className="rounded border border-border bg-background/60 p-3 text-xs">
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Principal</span>
-                            <span className="font-mono">{money(preview.principal)} USDT</span>
+                            <span className="font-mono">
+                              {money(preview.principal)} {asset}
+                            </span>
                           </div>
                           <div className="mt-1 flex justify-between">
                             <span className="text-muted-foreground">Projected profit</span>
                             <span className="font-mono text-gold">
-                              +{money(preview.projectedProfit)} USDT
+                              +{money(preview.projectedProfit)} {asset}
                             </span>
                           </div>
                           <div className="mt-1 flex justify-between">
                             <span className="text-muted-foreground">Projected total</span>
                             <span className="font-mono text-gold">
-                              {money(preview.projectedTotal)} USDT
+                              {money(preview.projectedTotal)} {asset}
                             </span>
                           </div>
                         </div>
@@ -235,12 +256,12 @@ function StrategiesPage() {
                               value > config.maxInvestment
                             ) {
                               return toast.error(
-                                `Investment must be between ${money(config.minInvestment)} and ${money(config.maxInvestment)} USDT`,
+                                `Investment must be between ${money(config.minInvestment)} and ${money(config.maxInvestment)} ${asset}`,
                               );
                             }
                             if (walletUnavailable)
                               return toast.error("Wallet is unavailable. Retry before investing.");
-                            mutation.mutate({ tier: plan.tier, amount: raw });
+                            mutation.mutate({ tier: plan.tier, amount: raw, asset });
                           }}
                           disabled={mutation.isPending || walletUnavailable}
                           className="flex-1 rounded-md bg-gold py-2 text-xs font-bold text-primary-foreground disabled:opacity-60"
@@ -289,11 +310,12 @@ function StrategiesPage() {
                     <tr key={investment.id} className="border-t border-border bg-background">
                       <td className="px-4 py-3 font-semibold">{investment.plan_tier}</td>
                       <td className="px-4 py-3 text-right font-mono">
-                        {money(investment.summary?.principal ?? investment.amount)} USDT
+                        {money(investment.summary?.principal ?? investment.amount)}{" "}
+                        {investment.asset ?? asset}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-gold">
                         {investment.summary
-                          ? `${money(investment.summary.projectedTotal)} USDT`
+                          ? `${money(investment.summary.projectedTotal)} ${investment.asset ?? asset}`
                           : "Unavailable"}
                       </td>
                       <td className="px-4 py-3 capitalize">{investment.status}</td>

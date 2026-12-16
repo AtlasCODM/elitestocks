@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { FinancialAmountSchema } from "./financial-amount";
+import { ASSETS, type Asset } from "./platform.server";
 
 export const listTraders = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -16,7 +17,13 @@ export const listTraders = createServerFn({ method: "GET" })
     return { traders: data ?? [] };
   });
 
-const Input = z.object({ trader_id: z.string().uuid(), amount: FinancialAmountSchema });
+const Input = z.object({
+  trader_id: z.string().uuid(),
+  amount: FinancialAmountSchema,
+  asset: z
+    .string()
+    .refine((value): value is Asset => ASSETS.includes(value as Asset), "Unsupported asset"),
+});
 export const createCopyTrade = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => Input.parse(d))
@@ -27,6 +34,7 @@ export const createCopyTrade = createServerFn({ method: "POST" })
         p_workspace_id: context.workspaceId,
         p_trader_id: data.trader_id,
         p_amount: data.amount,
+        p_asset: data.asset,
       },
     );
     if (error) throw new Error(error.message);

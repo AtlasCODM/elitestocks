@@ -8,7 +8,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getAdminAccess } from "@/lib/admin.functions";
 import { toast } from "sonner";
-import { SUPPORTED_LANGUAGES, languageLabel, useI18n, type Language } from "@/lib/i18n";
+import {
+  SUPPORTED_COUNTRIES,
+  SUPPORTED_LANGUAGES,
+  languageLabel,
+  useI18n,
+  type Country,
+  type Language,
+} from "@/lib/i18n";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -23,7 +30,7 @@ export const Route = createFileRoute("/profile")({
 function ProfilePage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const { t, language, setLanguage } = useI18n();
+  const { t, language, setLanguage, country, setCountry } = useI18n();
   const checkAdmin = useServerFn(getAdminAccess);
   const { data: adminAccess } = useQuery({
     queryKey: ["admin-access", user?.id],
@@ -45,6 +52,9 @@ function ProfilePage() {
     void setLanguage(value)
       .then(() => toast.success(t("profile.languageSaved")))
       .catch(() => toast.error(t("profile.languageSaveFailed")));
+  };
+  const chooseCountry = (value: Country) => {
+    void setCountry(value).catch(() => toast.error(t("profile.languageSaveFailed")));
   };
 
   return (
@@ -100,6 +110,24 @@ function ProfilePage() {
               {SUPPORTED_LANGUAGES.map((item) => (
                 <option key={item} value={item}>
                   {languageLabel(item)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="mt-4 rounded-md border border-border bg-surface p-4">
+            <label htmlFor="profile-country" className="text-sm font-semibold">
+              {t("profile.country")}
+            </label>
+            <p className="mt-1 text-xs text-muted-foreground">{t("profile.countryHelp")}</p>
+            <select
+              id="profile-country"
+              value={country ?? "US"}
+              onChange={(event) => chooseCountry(event.target.value as Country)}
+              className="mt-3 w-full max-w-sm rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
+            >
+              {SUPPORTED_COUNTRIES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
                 </option>
               ))}
             </select>
