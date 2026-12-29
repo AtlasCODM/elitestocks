@@ -10,6 +10,7 @@ import { getActiveWorkspaceId } from "@/integrations/supabase/workspace";
 import { ensureSupabaseClient } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { ASSETS } from "@/lib/platform";
+import { summarizePosition, type PositionSummary } from "@/lib/investment-engine";
 import {
   Loader2,
   RefreshCw,
@@ -18,7 +19,7 @@ import {
   CircleDollarSign,
   Activity,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/terminal")({
   head: () => ({
@@ -37,8 +38,16 @@ type Position = {
   id: string;
   amount: number | string;
   asset: string;
+  profit_pct: number | string;
+  duration_days: number;
+  created_at: string;
+  matures_at: string;
+  completed_at?: string | null;
   status: string;
-  summary?: { principal?: number; actualCreditedProfit?: number } | null;
+  calculation_interval?: "hourly" | "daily" | null;
+  credited_profit?: number | string | null;
+  performance_status?: string | null;
+  summary?: PositionSummary | null;
 };
 type WalletState = {
   serverNow: string;
@@ -50,7 +59,8 @@ type WalletState = {
 function TerminalPage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const { t, formatMoney, formatDate, language } = useI18n();
+  const { t, formatMoney, formatDate } = useI18n();
+  const [clientNow, setClientNow] = useState(() => Date.now());
   const fetchState = useServerFn(getWalletState);
   const query = useQuery({
     queryKey: tenantQueryKey("wallet-state", user?.id),
@@ -117,22 +127,42 @@ function TerminalPage() {
     };
   }, [query.refetch, user]);
   useEffect(() => {
+    const timer = window.setInterval(() => setClientNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
     if (!loading && !user) navigate({ to: "/login" });
   }, [loading, user, navigate]);
   if (loading || !user) return <div className="min-h-screen bg-background" />;
 
   const data = query.data as WalletState | undefined;
   const positions = [...(data?.investments ?? []), ...(data?.copyTrades ?? [])];
-  const active = positions.filter((position) => position.status === "active");
+  const livePositions = positions.map((position) => ({
+    ...position,
+    summary: summarizePosition(position, new Date(clientNow).toISOString()),
+  }));
+  const liveActive = livePositions.filter((position) => position.status === "active");
+  const walletTotal = (data?.wallets ?? []).reduce(
+    (sum, wallet) => sum + Number(wallet.balance ?? 0),
+    0,
+  );
+  const activeInvestmentTotal = liveActive.reduce(
+    (sum, position) =>
+      sum +
+      Number(position.summary?.principal ?? position.amount) +
+      Number(position.summary?.accumulatedProjectedProfit ?? 0),
+    0,
+  );
+  const unifiedTotal = walletTotal + activeInvestmentTotal;
   const assetRows = ASSETS.map((asset) => {
     const available = Number(data?.wallets.find((wallet) => wallet.asset === asset)?.balance ?? 0);
-    const positions = active.filter((position) => position.asset === asset);
+    const positions = liveActive.filter((position) => position.asset === asset);
     const invested = positions.reduce(
       (sum, position) => sum + Number(position.summary?.principal ?? position.amount),
       0,
     );
     const actualProfit = positions.reduce(
-      (sum, position) => sum + Number(position.summary?.actualCreditedProfit ?? 0),
+      (sum, position) => sum + Number(position.summary?.accumulatedProjectedProfit ?? 0),
       0,
     );
     return {
@@ -192,18 +222,15 @@ function TerminalPage() {
         ) : (
           <>
             <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {assetRows.map((row, index) => (
-                <Metric
-                  key={row.asset}
-                  label={`${row.asset} ${t("dashboard.totalValue")}`}
-                  value={formatMoney(row.total, row.asset)}
-                  icon={index === 0 ? CircleDollarSign : WalletCards}
-                  primary={index === 0}
-                />
-              ))}
+              <Metric
+                label={t("dashboard.totalValue")}
+                value={formatMoney(unifiedTotal, "TOTAL")}
+                icon={CircleDollarSign}
+                primary
+              />
               <Metric
                 label={t("dashboard.activeInvestments")}
-                value={String(active.length)}
+                value={String(liveActive.length)}
                 icon={Activity}
               />
             </section>
@@ -276,7 +303,7 @@ function TerminalPage() {
                     {t("dashboard.activeInvestments")}
                   </h2>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {active.length
+                    {liveActive.length
                       ? t("dashboard.currentValue")
                       : t("dashboard.noInvestmentsDescription")}
                   </p>
@@ -296,13 +323,13 @@ function TerminalPage() {
                   </Link>
                 </div>
               </div>
-              {active.length === 0 ? (
+              {liveActive.length === 0 ? (
                 <div className="mt-6 rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                   {t("dashboard.noInvestments")}
                 </div>
               ) : (
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {active.map((position) => (
+                  {liveActive.map((position) => (
                     <div
                       key={position.id}
                       className="rounded-lg border border-border bg-surface p-4"
@@ -315,12 +342,13 @@ function TerminalPage() {
                       </div>
                       <div className="mt-4 font-mono text-lg font-semibold">
                         {formatMoney(
-                          Number(position.summary?.principal ?? position.amount),
+                          Number(position.summary?.principal ?? position.amount) +
+                            Number(position.summary?.accumulatedProjectedProfit ?? 0),
                           position.asset,
                         )}
                       </div>
                       <div className="mt-1 text-xs text-muted-foreground">
-                        {t("dashboard.invested")}
+                        {t("dashboard.currentValue")}
                       </div>
                     </div>
                   ))}
