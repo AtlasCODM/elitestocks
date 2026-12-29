@@ -165,11 +165,21 @@ function TerminalPage() {
       (sum, position) => sum + Number(position.summary?.accumulatedProjectedProfit ?? 0),
       0,
     );
+    const projectedProfit = positions.reduce(
+      (sum, position) => sum + Number(position.summary?.projectedProfit ?? 0),
+      0,
+    );
+    const actualCreditedProfit = positions.reduce(
+      (sum, position) => sum + Number(position.summary?.actualCreditedProfit ?? 0),
+      0,
+    );
     return {
       asset,
       available,
       invested,
       actualProfit,
+      projectedProfit,
+      actualCreditedProfit,
       total: available + invested + actualProfit,
       positions,
     };
@@ -240,30 +250,54 @@ function TerminalPage() {
                   <div>
                     <h2 className="font-display text-xl font-bold">{t("dashboard.performance")}</h2>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {t("dashboard.performanceNote")}
+                      {t("dashboard.performanceDeterministic")}
                     </p>
                   </div>
                   <div className="text-right">
-                    <div
-                      className={`font-mono text-2xl font-bold ${assetRows.every((row) => row.actualProfit >= 0) ? "text-bull" : "text-bear"}`}
-                    >
+                    <div className="font-mono text-2xl font-bold text-gold">
                       {assetRows.length === 1
                         ? formatMoney(assetRows[0].actualProfit, assetRows[0].asset)
                         : t("dashboard.assetSeparated")}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {t("dashboard.profitLoss")} · {t("dashboard.assetSeparated")}
+                      {t("dashboard.currentAccruedProfit")}
                     </div>
                   </div>
                 </div>
-                <div className="mt-8 flex min-h-44 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface/40 px-6 text-center">
-                  <Activity className="h-8 w-8 text-muted-foreground/60" />
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    {t("dashboard.performanceUnavailable")}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground/70">
-                    {t("dashboard.performanceNote")}
-                  </p>
+                <div className="mt-6 space-y-3">
+                  {assetRows.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-border bg-surface/40 p-6 text-center text-sm text-muted-foreground">
+                      {t("dashboard.noInvestments")}
+                    </div>
+                  ) : (
+                    assetRows.map((row) => (
+                      <div
+                        key={row.asset}
+                        className="rounded-lg border border-border bg-surface/40 p-4"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-sm font-semibold">{row.asset}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {t("dashboard.assetSeparated")}
+                          </span>
+                        </div>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                          <ProjectionMetric
+                            label={t("dashboard.currentAccruedProfit")}
+                            value={formatMoney(row.actualProfit, row.asset)}
+                          />
+                          <ProjectionMetric
+                            label={t("dashboard.fullTermProjection")}
+                            value={formatMoney(row.projectedProfit, row.asset)}
+                          />
+                          <ProjectionMetric
+                            label={t("dashboard.actualCreditedProfit")}
+                            value={formatMoney(row.actualCreditedProfit, row.asset)}
+                          />
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
               <div className="panel p-6">
@@ -385,6 +419,15 @@ function Metric({
     </div>
   );
 }
+function ProjectionMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="text-[11px] text-muted-foreground">{label}</div>
+      <div className="mt-1 font-mono text-sm font-semibold text-foreground">{value}</div>
+    </div>
+  );
+}
+
 function Breakdown({
   label,
   value,

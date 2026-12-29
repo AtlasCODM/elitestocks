@@ -58,6 +58,11 @@ const english: Dictionary = {
   "dashboard.performanceUnavailable":
     "Historical portfolio snapshots are not available for this account yet.",
   "dashboard.performanceNote": "No artificial history or market movement is shown.",
+  "dashboard.performanceDeterministic":
+    "Live deterministic projection from each position's persisted terms.",
+  "dashboard.currentAccruedProfit": "Current accrued projection",
+  "dashboard.fullTermProjection": "Full-term projection",
+  "dashboard.actualCreditedProfit": "Actual credited profit",
   "dashboard.viewInvestments": "View investments",
   "dashboard.openWallet": "Open wallet",
   "dashboard.dataUnavailable":
@@ -144,6 +149,11 @@ const translations: Record<Language, Dictionary> = {
       "Historische Portfolio-Snapshots sind für dieses Konto noch nicht verfügbar.",
     "dashboard.performanceNote":
       "Es werden keine künstlichen historischen Werte oder Marktbewegungen angezeigt.",
+    "dashboard.performanceDeterministic":
+      "Live-deterministische Projektion aus den gespeicherten Positionsdaten.",
+    "dashboard.currentAccruedProfit": "Aktuell aufgelaufene Prognose",
+    "dashboard.fullTermProjection": "Prognose für die gesamte Laufzeit",
+    "dashboard.actualCreditedProfit": "Tatsächlich gutgeschriebener Gewinn",
     "dashboard.viewInvestments": "Investitionen ansehen",
     "dashboard.openWallet": "Wallet öffnen",
     "dashboard.dataUnavailable":
@@ -232,6 +242,11 @@ const translations: Record<Language, Dictionary> = {
       "Aún no hay históricos de cartera disponibles para esta cuenta.",
     "dashboard.performanceNote":
       "No se muestran históricos ni movimientos de mercado artificiales.",
+    "dashboard.performanceDeterministic":
+      "Proyección determinista en vivo basada en los términos guardados.",
+    "dashboard.currentAccruedProfit": "Proyección acumulada actual",
+    "dashboard.fullTermProjection": "Proyección del plazo completo",
+    "dashboard.actualCreditedProfit": "Ganancia acreditada real",
     "dashboard.viewInvestments": "Ver inversiones",
     "dashboard.openWallet": "Abrir wallet",
     "dashboard.dataUnavailable":
@@ -318,6 +333,11 @@ const translations: Record<Language, Dictionary> = {
     "dashboard.performanceUnavailable":
       "Ainda não há históricos de carteira disponíveis para esta conta.",
     "dashboard.performanceNote": "Nenhum histórico ou movimento de mercado artificial é exibido.",
+    "dashboard.performanceDeterministic":
+      "Projeção determinística ao vivo baseada nos termos salvos.",
+    "dashboard.currentAccruedProfit": "Projeção acumulada atual",
+    "dashboard.fullTermProjection": "Projeção do prazo completo",
+    "dashboard.actualCreditedProfit": "Lucro efetivamente creditado",
     "dashboard.viewInvestments": "Ver investimentos",
     "dashboard.openWallet": "Abrir carteira",
     "dashboard.dataUnavailable":
@@ -401,6 +421,10 @@ const translations: Record<Language, Dictionary> = {
     "dashboard.performance": "历史表现",
     "dashboard.performanceUnavailable": "此账户暂时没有可用的历史投资组合快照。",
     "dashboard.performanceNote": "不会显示虚构的历史数据或市场波动。",
+    "dashboard.performanceDeterministic": "根据每个持仓已保存条款实时计算的确定性预测。",
+    "dashboard.currentAccruedProfit": "当前累计预测收益",
+    "dashboard.fullTermProjection": "完整期限预测",
+    "dashboard.actualCreditedProfit": "实际入账收益",
     "dashboard.viewInvestments": "查看投资",
     "dashboard.openWallet": "打开钱包",
     "dashboard.dataUnavailable": "投资组合数据暂时不可用。您的余额没有被替换为零值。",
