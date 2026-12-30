@@ -10,6 +10,7 @@ import { getActiveWorkspaceId } from "@/integrations/supabase/workspace";
 import { ensureSupabaseClient } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { ASSETS } from "@/lib/platform";
+import { ASSETS as MARKET_ASSETS } from "@/lib/market-data";
 import { summarizePosition, type PositionSummary } from "@/lib/investment-engine";
 import {
   Loader2,
@@ -153,18 +154,21 @@ function TerminalPage() {
     summary: summarizePosition(position, new Date(projectionNow).toISOString()),
   }));
   const liveActive = livePositions.filter((position) => position.status === "active");
-  const walletTotal = (data?.wallets ?? []).reduce(
-    (sum, wallet) => sum + Number(wallet.balance ?? 0),
+  const usdPrice = (asset: string) =>
+    MARKET_ASSETS.find((marketAsset) => marketAsset.symbol === asset)?.price ?? 0;
+  const walletTotalUsd = (data?.wallets ?? []).reduce(
+    (sum, wallet) => sum + Number(wallet.balance ?? 0) * usdPrice(wallet.asset),
     0,
   );
-  const activeInvestmentTotal = liveActive.reduce(
+  const activeInvestmentTotalUsd = liveActive.reduce(
     (sum, position) =>
       sum +
-      Number(position.summary?.principal ?? position.amount) +
-      Number(position.summary?.accumulatedProjectedProfit ?? 0),
+      (Number(position.summary?.principal ?? position.amount) +
+        Number(position.summary?.accumulatedProjectedProfit ?? 0)) *
+        usdPrice(position.asset),
     0,
   );
-  const unifiedTotal = walletTotal + activeInvestmentTotal;
+  const unifiedTotalUsd = walletTotalUsd + activeInvestmentTotalUsd;
   const assetRows = ASSETS.map((asset) => {
     const available = Number(data?.wallets.find((wallet) => wallet.asset === asset)?.balance ?? 0);
     const positions = liveActive.filter((position) => position.asset === asset);
@@ -245,7 +249,7 @@ function TerminalPage() {
             <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Metric
                 label={t("dashboard.totalValue")}
-                value={formatMoney(unifiedTotal, "TOTAL")}
+                value={formatMoney(unifiedTotalUsd, "USD")}
                 icon={CircleDollarSign}
                 primary
               />

@@ -4,6 +4,7 @@ export type InvestmentSummaryData = PositionSummary;
 
 type Props = {
   summary?: InvestmentSummaryData | null;
+  asset?: string;
   compact?: boolean;
 };
 
@@ -25,7 +26,7 @@ function isVerifiedPerformance(status: string | null | undefined) {
   return normalized === "profit_credited" || normalized === "verified";
 }
 
-export function InvestmentSummary({ summary, compact = false }: Props) {
+export function InvestmentSummary({ summary, asset = "USDT", compact = false }: Props) {
   if (!summary) {
     return (
       <div className="rounded-lg border border-border bg-surface p-4 text-xs text-muted-foreground">
@@ -35,17 +36,18 @@ export function InvestmentSummary({ summary, compact = false }: Props) {
   }
 
   const verified = isVerifiedPerformance(summary.performanceStatus);
+  const native = (value: string) => `${value} ${asset}`;
   const values = [
-    ["Principal", amount(summary.principal)],
-    ["Projected profit", `+${amount(summary.projectedProfit)}`],
-    ["Projected total", amount(summary.projectedTotal)],
-    ["Accumulated projected profit", `+${amount(summary.accumulatedProjectedProfit)}`],
+    ["Principal", native(amount(summary.principal))],
+    ["Projected profit", native(`+${amount(summary.projectedProfit)}`)],
+    ["Projected total", native(amount(summary.projectedTotal))],
+    ["Accumulated projected profit", native(`+${amount(summary.accumulatedProjectedProfit)}`)],
     [
       "Actual credited profit",
       verified
-        ? `+${amount(summary.actualCreditedProfit)}`
+        ? native(`+${amount(summary.actualCreditedProfit)}`)
         : summary.performanceStatus === "pending_verification"
-          ? `${amount(summary.actualCreditedProfit)} · awaiting verification`
+          ? `${native(amount(summary.actualCreditedProfit))} · awaiting verification`
           : "Unknown · unverified",
     ],
     ["Maturity", dateTime(summary.maturityDate)],

@@ -322,7 +322,11 @@ function CopyTradingPage() {
                     <span className="capitalize text-xs text-muted-foreground">{trade.status}</span>
                   </div>
                   <div className="mt-4">
-                    <InvestmentSummary summary={trade.summary} compact />
+                    <InvestmentSummary
+                      summary={trade.summary}
+                      asset={trade.asset ?? "USDT"}
+                      compact
+                    />
                   </div>
                   <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
                     <span>Server-provided maturity</span>

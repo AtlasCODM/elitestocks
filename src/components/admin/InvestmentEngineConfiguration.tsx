@@ -67,13 +67,13 @@ const numericFields: Array<{
     key: "minInvestment",
     label: "Minimum investment",
     description: "Smallest amount accepted when opening an investment.",
-    suffix: "USDT",
+    suffix: "native asset units",
   },
   {
     key: "maxInvestment",
     label: "Maximum investment",
     description: "Largest amount accepted when opening an investment.",
-    suffix: "USDT",
+    suffix: "native asset units",
   },
   {
     key: "minDeposit",
@@ -370,8 +370,9 @@ export function InvestmentEngineConfiguration() {
             <div className="mb-4">
               <h3 className="font-semibold">Financial Limits</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Investment limits use USDT. Deposit and withdrawal limits use native asset units,
-                matching the existing wallet settings.
+                Investment, deposit, and withdrawal limits use the selected asset's native units.
+                USDT remains 1 USDT per USDT; BTC, ETH, and SOL are never converted into dollars for
+                storage or accounting.
               </p>
             </div>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -574,7 +575,7 @@ export function InvestmentEngineConfiguration() {
                   </select>
                 </label>
                 <label className="block text-sm">
-                  Principal (USDT)
+                  Principal (native asset units)
                   <input
                     type="number"
                     min="0"
@@ -593,17 +594,19 @@ export function InvestmentEngineConfiguration() {
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">Principal</dt>
-                    <dd className="font-mono">{formatNumber(preview.principal)} USDT</dd>
+                    <dd className="font-mono">{formatNumber(preview.principal)} native units</dd>
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">Projected profit</dt>
                     <dd className="font-mono text-gold">
-                      {formatNumber(preview.projectedProfit)} USDT
+                      {formatNumber(preview.projectedProfit)} native units
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4 border-t border-border pt-2 font-semibold">
                     <dt>Total at term</dt>
-                    <dd className="font-mono">{formatNumber(preview.projectedTotal)} USDT</dd>
+                    <dd className="font-mono">
+                      {formatNumber(preview.projectedTotal)} native units
+                    </dd>
                   </div>
                 </dl>
               ) : (

@@ -52,6 +52,7 @@ type Kind = "investment" | "copy_trade";
 type SourceRow = {
   id: string;
   amount: number | string;
+  asset?: string;
   profit_pct: number | string;
   duration_days: number;
   status: string;
@@ -68,6 +69,18 @@ type InvestmentListState = { investments: SourceRow[]; copyTrades: SourceRow[] }
 
 function money(value: number | string) {
   return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
+function byAsset(rows: Row[], value: (row: Row) => number | string) {
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    const asset = row.asset ?? "USDT";
+    totals.set(asset, (totals.get(asset) ?? 0) + Number(value(row)));
+  }
+  return [...totals.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([asset, total]) => `${money(total)} ${asset}`)
+    .join(" · ");
 }
 
 function dateTime(value: string) {
@@ -124,12 +137,9 @@ function InvestmentsPage() {
   ].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
 
   const active = rows.filter((row) => row.status === "active");
-  const totalActive = active.reduce(
-    (sum, row) => sum + Number(row.summary?.principal ?? row.amount),
-    0,
-  );
-  const projectedTotal = active.every((row) => row.summary)
-    ? active.reduce((sum, row) => sum + Number(row.summary?.projectedTotal ?? 0), 0)
+  const principalByAsset = byAsset(active, (row) => row.summary?.principal ?? row.amount);
+  const projectedByAsset = active.every((row) => row.summary)
+    ? byAsset(active, (row) => row.summary?.projectedTotal ?? 0)
     : null;
   const metricsAvailable = !!data && !query.isError;
 
@@ -158,20 +168,16 @@ function InvestmentsPage() {
             icon={TrendingUp}
           />
           <Stat
-            label="Principal invested"
-            value={
-              metricsAvailable
-                ? `$${totalActive.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-                : "Unavailable"
-            }
+            label="Principal invested by asset"
+            value={metricsAvailable ? principalByAsset || "0" : "Unavailable"}
             icon={Users}
           />
           <Stat
-            label="Projected total at maturity"
+            label="Projected total by asset"
             value={
-              !metricsAvailable || projectedTotal === null
+              !metricsAvailable || projectedByAsset === null
                 ? "Unavailable"
-                : `$${projectedTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                : projectedByAsset || "0"
             }
             icon={CheckCircle2}
           />
@@ -239,10 +245,12 @@ function InvestmentsPage() {
                       {row.kind === "investment" ? "Plan" : "Copy Trade"}
                     </td>
                     <td className="px-4 py-3 text-right font-mono">
-                      {money(row.summary?.principal ?? row.amount)} USDT
+                      {money(row.summary?.principal ?? row.amount)} {row.asset ?? "USDT"}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-gold">
-                      {row.summary ? `${money(row.summary.projectedTotal)} USDT` : "Unavailable"}
+                      {row.summary
+                        ? `${money(row.summary.projectedTotal)} ${row.asset ?? "USDT"}`
+                        : "Unavailable"}
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
                       {dateTime(row.created_at)}
@@ -301,7 +309,7 @@ function InvestmentsPage() {
                 <DetailRow label="Plan / trader" value={detailRow.name} />
                 <DetailRow label="Duration" value={`${detailRow.duration_days} days`} />
                 <DetailRow label="Start date" value={dateTime(detailRow.created_at)} />
-                <InvestmentSummary summary={detailRow.summary} />
+                <InvestmentSummary summary={detailRow.summary} asset={detailRow.asset ?? "USDT"} />
                 {detailRow.completed_at && (
                   <DetailRow label="Completed" value={dateTime(detailRow.completed_at)} />
                 )}
@@ -345,13 +353,14 @@ function InvestmentsPage() {
                   <div className="rounded-lg border border-border bg-surface p-3 text-xs">
                     <Line label="Principal refunded to wallet">
                       <span className="font-mono text-bull">
-                        +{money(cancelTarget.summary?.principal ?? cancelTarget.amount)} USDT
+                        +{money(cancelTarget.summary?.principal ?? cancelTarget.amount)}{" "}
+                        {cancelTarget.asset ?? "USDT"}
                       </span>
                     </Line>
                     <Line label="Projected profit forfeited">
                       <span className="font-mono text-muted-foreground">
                         {cancelTarget.summary
-                          ? `−${money(cancelTarget.summary.projectedProfit)} USDT`
+                          ? `−${money(cancelTarget.summary.projectedProfit)} ${cancelTarget.asset ?? "USDT"}`
                           : "Unavailable"}
                       </span>
                     </Line>
