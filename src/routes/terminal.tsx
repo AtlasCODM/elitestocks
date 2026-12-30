@@ -61,6 +61,9 @@ function TerminalPage() {
   const navigate = useNavigate();
   const { t, formatMoney, formatDate } = useI18n();
   const [clientNow, setClientNow] = useState(() => Date.now());
+  const [clockAnchor, setClockAnchor] = useState<{ serverMs: number; receivedAt: number } | null>(
+    null,
+  );
   const fetchState = useServerFn(getWalletState);
   const query = useQuery({
     queryKey: tenantQueryKey("wallet-state", user?.id),
@@ -131,15 +134,23 @@ function TerminalPage() {
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {
+    if (!query.data?.serverNow) return;
+    const serverMs = Date.parse(query.data.serverNow);
+    if (Number.isFinite(serverMs)) setClockAnchor({ serverMs, receivedAt: Date.now() });
+  }, [query.data?.serverNow]);
+  useEffect(() => {
     if (!loading && !user) navigate({ to: "/login" });
   }, [loading, user, navigate]);
   if (loading || !user) return <div className="min-h-screen bg-background" />;
 
   const data = query.data as WalletState | undefined;
   const positions = [...(data?.investments ?? []), ...(data?.copyTrades ?? [])];
+  const projectionNow = clockAnchor
+    ? clockAnchor.serverMs + (clientNow - clockAnchor.receivedAt)
+    : clientNow;
   const livePositions = positions.map((position) => ({
     ...position,
-    summary: summarizePosition(position, new Date(clientNow).toISOString()),
+    summary: summarizePosition(position, new Date(projectionNow).toISOString()),
   }));
   const liveActive = livePositions.filter((position) => position.status === "active");
   const walletTotal = (data?.wallets ?? []).reduce(
